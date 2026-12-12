@@ -141,6 +141,11 @@ public class CodeRuleServiceImpl implements CodeRuleService {
 
     // ==================== 内部方法 ====================
 
+    /** 模板参数（小写） */
+    private static final String[] TEMPLATE_PARAMS = {"yyyy", "yy", "mm", "dd", "hh"};
+    /** 模板允许字符白名单：参数 + 字母/数字/`-`/`_` 字面（拒绝正则特殊字符，防正则注入风险） */
+    private static final Pattern TEMPLATE_ALLOWED = Pattern.compile("[a-zA-Z0-9_-]+");
+
     /** 渲染编码：前缀 + 模板日期替换 + 补零流水号（字面 replace，不经 SimpleDateFormat） */
     private String renderCode(CodeRuleDO rule, String prefixOverride) {
         LocalDateTime now = LocalDateTime.now();
@@ -150,6 +155,12 @@ public class CodeRuleServiceImpl implements CodeRuleService {
                 .replace("mm", String.format("%02d", now.getMonthValue()))
                 .replace("dd", String.format("%02d", now.getDayOfMonth()))
                 .replace("hh", String.format("%02d", now.getHour()));
+        // [REVIEW-FIX LOW] 替换后校验无残留参数子串，防止模板字面含 yy/mm 等被误替换
+        for (String param : TEMPLATE_PARAMS) {
+            if (body.contains(param)) {
+                throw exception(CODE_RULE_TEMPLATE_INVALID);
+            }
+        }
         String sn = String.format("%0" + rule.getSnLength() + "d", rule.getCurrentSn());
         String prefix = StrUtil.isNotBlank(prefixOverride) ? prefixOverride : StrUtil.nullToEmpty(rule.getPrefix());
         return prefix + body + sn;
@@ -201,6 +212,10 @@ public class CodeRuleServiceImpl implements CodeRuleService {
             return; // 空模板合法（纯前缀+流水）
         }
         if (TEMPLATE_PATTERN.matcher(template).find()) {
+            throw exception(CODE_RULE_TEMPLATE_INVALID);
+        }
+        // [MEDIUM-3] 模板白名单：仅 yyyy/yy/mm/dd/hh 参数与字母/数字/`-`/`_` 字面，拒绝正则特殊字符
+        if (!TEMPLATE_ALLOWED.matcher(template).matches()) {
             throw exception(CODE_RULE_TEMPLATE_INVALID);
         }
     }
