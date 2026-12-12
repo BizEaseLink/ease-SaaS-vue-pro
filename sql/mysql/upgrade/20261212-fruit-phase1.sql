@@ -264,11 +264,11 @@ INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `p
 INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('工序删除', 'fruit:process-type:delete', 3, 4, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
 INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('工序导出', 'fruit:process-type:export', 3, 5, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
 
--- 菜单回滚（连同顶级菜单）：
+-- 菜单回滚（按钮按权限前缀清、子菜单与顶级按变量定位清；[REVIEW-FIX] 重放演练发现原回滚漏删按钮）
 -- SET @topId := (SELECT id FROM system_menu WHERE path = '/fruit' AND type = 1 AND deleted = 0 LIMIT 1);
+-- DELETE FROM `system_menu` WHERE `permission` LIKE 'fruit:%';
 -- DELETE FROM `system_menu` WHERE `parent_id` = @topId;
 -- DELETE FROM `system_menu` WHERE `id` = @topId;
--- DELETE FROM `system_menu` WHERE `path` = '/fruit' AND `type` = 1 AND `creator` = 'backend-dev';
 
 -- =============================================================
 -- BE-3 第二批：基础资料 3 表（product_attribute(+value) / settlement_account / fruit_piecework_price）
