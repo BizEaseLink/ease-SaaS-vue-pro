@@ -29,7 +29,7 @@ CREATE TABLE `fruit_code_rule` (
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '编码规则';
 
 -- ------------------------------------------------------------
--- 内置种子（基础资料 10 + 单据 13；is_system=1, current_sn=0）
+-- 内置种子（基础资料 11 + 单据 16 = 27 类，方案终审口径；is_system=1, current_sn=0）
 -- 模板与重置周期保持一致：年→yyyy、月→yyyyMM、日→yyyyMMdd、不更新→''
 -- PIECEWORK_PRICE 无 code 字段不接入自动生成（种子保留与 SPMS 22 类对齐）
 -- PRODUCT_ATTRIBUTE 有 code 字段，补充种子接入自动生成（对方案的 +1 修正）
@@ -42,7 +42,7 @@ INSERT INTO `fruit_code_rule` (`biz_type`, `prefix`, `template`, `sn_type`, `sn_
 ('WAREHOUSE',          'WH',  '',          4, 3, 0, '', 1, 0, 'backend-dev', 'backend-dev', 1),
 ('WAREHOUSE_LOCATION', 'WL',  '',          4, 4, 0, '', 1, 0, 'backend-dev', 'backend-dev', 1),
 ('PRODUCT',            'PD',  '',          4, 4, 0, '', 1, 0, 'backend-dev', 'backend-dev', 1),
-('PRODUCT_ATTRIBUTE',  'ATTR','',          4, 3, 0, '', 1, 0, 'backend-dev', 'backend-dev', 1),
+('PRODUCT_ATTRIBUTE',  'PA',  '',          4, 3, 0, '', 1, 0, 'backend-dev', 'backend-dev', 1),
 ('PROCESS_TYPE',       'OP',  '',          4, 3, 0, '', 1, 0, 'backend-dev', 'backend-dev', 1),
 ('SETTLEMENT_ACCOUNT', 'SA',  '',          4, 3, 0, '', 1, 0, 'backend-dev', 'backend-dev', 1),
 ('PIECEWORK_PRICE',    'PW',  '',          4, 3, 0, '', 1, 0, 'backend-dev', 'backend-dev', 1),
@@ -58,7 +58,10 @@ INSERT INTO `fruit_code_rule` (`biz_type`, `prefix`, `template`, `sn_type`, `sn_
 ('CLAIM',              'CL',  'yyyymm',    2, 4, 0, '', 1, 0, 'backend-dev', 'backend-dev', 1),
 ('SALES_DISCOUNT',     'SD',  'yyyymm',    2, 4, 0, '', 1, 0, 'backend-dev', 'backend-dev', 1),
 ('STOCK_TRANSFER',     'TR',  'yyyymm',    2, 4, 0, '', 1, 0, 'backend-dev', 'backend-dev', 1),
-('STOCK_ADJUSTMENT',   'AD',  'yyyymm',    2, 4, 0, '', 1, 0, 'backend-dev', 'backend-dev', 1);
+('STOCK_ADJUSTMENT',   'AD',  'yyyymm',    2, 4, 0, '', 1, 0, 'backend-dev', 'backend-dev', 1),
+('SALES_RETURN',       'RT',  'yyyymm',    2, 4, 0, '', 1, 0, 'backend-dev', 'backend-dev', 1),
+('CLAIM_PAYMENT',      'CP',  'yyyymm',    2, 4, 0, '', 1, 0, 'backend-dev', 'backend-dev', 1),
+('SUPPLIER_PAYMENT',   'SP',  'yyyymm',    2, 4, 0, '', 1, 0, 'backend-dev', 'backend-dev', 1);
 
 -- ------------------------------------------------------------
 -- 菜单与权限按钮（挂在顶级菜单「水果加工」下）

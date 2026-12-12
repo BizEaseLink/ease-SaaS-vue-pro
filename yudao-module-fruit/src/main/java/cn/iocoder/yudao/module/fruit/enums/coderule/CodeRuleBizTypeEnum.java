@@ -38,7 +38,10 @@ public enum CodeRuleBizTypeEnum {
     CLAIM("CLAIM", "索赔单"),
     SALES_DISCOUNT("SALES_DISCOUNT", "折让单"),
     STOCK_TRANSFER("STOCK_TRANSFER", "调拨单"),
-    STOCK_ADJUSTMENT("STOCK_ADJUSTMENT", "盘点单");
+    STOCK_ADJUSTMENT("STOCK_ADJUSTMENT", "盘点单"),
+    SALES_RETURN("SALES_RETURN", "退货单"),
+    CLAIM_PAYMENT("CLAIM_PAYMENT", "索赔付款"),
+    SUPPLIER_PAYMENT("SUPPLIER_PAYMENT", "供应商付款");
 
     private final String bizType;
     private final String name;
