@@ -74,11 +74,16 @@ public class CodeRuleServiceImpl implements CodeRuleService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public String createCodeUnique(String bizType, Consumer<String> occupancyCheck) {
+        return createCodeUnique(bizType, null, occupancyCheck);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public String createCodeUnique(String bizType, String prefixOverride, Consumer<String> occupancyCheck) {
         int maxAttempts = 20;
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
-            String code = createCode(bizType);
+            String code = createCode(bizType, prefixOverride);
             try {
                 occupancyCheck.accept(code); // 冲突（含已删行占用）抛 ServiceException
                 return code;
@@ -97,7 +102,8 @@ public class CodeRuleServiceImpl implements CodeRuleService {
             TYPE_CODE_DUPLICATE.getCode(), SUPPLIER_CODE_DUPLICATE.getCode(), CUSTOMER_CODE_DUPLICATE.getCode(),
             EMPLOYEE_CODE_DUPLICATE.getCode(), WAREHOUSE_CODE_DUPLICATE.getCode(), WAREHOUSE_LOCATION_CODE_DUPLICATE.getCode(),
             PRODUCT_CODE_DUPLICATE.getCode(), PROCESS_TYPE_CODE_DUPLICATE.getCode(), PRODUCT_ATTRIBUTE_CODE_DUPLICATE.getCode(),
-            SETTLEMENT_ACCOUNT_CODE_DUPLICATE.getCode(), PIECEWORK_PRICE_DUPLICATE.getCode(), CODE_RULE_DUPLICATE.getCode()));
+            SETTLEMENT_ACCOUNT_CODE_DUPLICATE.getCode(), PIECEWORK_PRICE_DUPLICATE.getCode(), CODE_RULE_DUPLICATE.getCode(),
+            BATCH_NO_DUPLICATE.getCode()));
 
     private boolean isDuplicateCodeException(ServiceException e) {
         return DUPLICATE_CODE_ERRORS.contains(e.getCode());

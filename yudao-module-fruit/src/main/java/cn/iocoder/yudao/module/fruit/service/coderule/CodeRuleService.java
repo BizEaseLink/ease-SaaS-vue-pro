@@ -43,6 +43,16 @@ public interface CodeRuleService {
     String createCodeUnique(String bizType, java.util.function.Consumer<String> occupancyCheck);
 
     /**
+     * 生成唯一编码（可覆盖前缀，如生产批次用品种码）
+     *
+     * @param bizType 业务类型编码
+     * @param prefixOverride 前缀覆盖（空则用规则前缀）
+     * @param occupancyCheck 占用检查（冲突时抛 ServiceException 指定重复类错误码）
+     * @return 生成的未被占用编码
+     */
+    String createCodeUnique(String bizType, String prefixOverride, java.util.function.Consumer<String> occupancyCheck);
+
+    /**
      * 预览下一个编码（不消费序号，供管理页实时预览）
      *
      * @param id 规则编号
