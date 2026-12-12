@@ -266,3 +266,118 @@ INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `p
 -- DELETE FROM `system_menu` WHERE `parent_id` = 25538;
 -- DELETE FROM `system_menu` WHERE `id` = 25538;
 -- DELETE FROM `system_menu` WHERE `path` = '/fruit' AND `type` = 1 AND `creator` = 'backend-dev';
+
+-- =============================================================
+-- BE-3 第二批：基础资料 3 表（product_attribute(+value) / settlement_account / fruit_piecework_price）
+-- =============================================================
+
+-- 9. 产品属性定义（V2 §9.2：形态/规格/等级/包装，支持动态增加）
+CREATE TABLE `fruit_product_attribute` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `code` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '属性编码',
+  `name` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '属性名称（如 形态/规格/等级/包装）',
+  `sort` INT NOT NULL DEFAULT 0 COMMENT '显示顺序',
+  `status` TINYINT NOT NULL DEFAULT 0 COMMENT '状态（0开启 1停用）',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `creator` VARCHAR(64) NULL DEFAULT '' COMMENT '创建者',
+  `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` VARCHAR(64) NULL DEFAULT '' COMMENT '更新者',
+  `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` BIT(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  `tenant_id` BIGINT NOT NULL DEFAULT 0 COMMENT '租户编号',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_attr_code` (`tenant_id`, `code`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '产品属性定义';
+
+-- 10. 产品属性值（挂在属性下）
+CREATE TABLE `fruit_product_attribute_value` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `attribute_id` BIGINT NOT NULL COMMENT '属性编号（fruit_product_attribute.id）',
+  `value` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '属性值（如果丁/8mm/AAA/10kg）',
+  `sort` INT NOT NULL DEFAULT 0 COMMENT '显示顺序',
+  `status` TINYINT NOT NULL DEFAULT 0 COMMENT '状态（0开启 1停用）',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `creator` VARCHAR(64) NULL DEFAULT '' COMMENT '创建者',
+  `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` VARCHAR(64) NULL DEFAULT '' COMMENT '更新者',
+  `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` BIT(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  `tenant_id` BIGINT NOT NULL DEFAULT 0 COMMENT '租户编号',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_attr_value` (`tenant_id`, `attribute_id`, `value`) USING BTREE,
+  INDEX `idx_attr_value_attr` (`attribute_id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '产品属性值';
+
+-- 11. 收付款结算账户（V2 §11.2/§11.6：收款/付款记录账户）
+CREATE TABLE `fruit_settlement_account` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `code` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '账户编码',
+  `name` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '账户名称（如 现金/微信/工行尾号1234）',
+  `account_no` VARCHAR(64) NULL DEFAULT NULL COMMENT '账号/卡号（可空）',
+  `sort` INT NOT NULL DEFAULT 0 COMMENT '显示顺序',
+  `status` TINYINT NOT NULL DEFAULT 0 COMMENT '状态（0开启 1停用）',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `creator` VARCHAR(64) NULL DEFAULT '' COMMENT '创建者',
+  `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` VARCHAR(64) NULL DEFAULT '' COMMENT '更新者',
+  `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` BIT(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  `tenant_id` BIGINT NOT NULL DEFAULT 0 COMMENT '租户编号',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_account_code` (`tenant_id`, `code`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '收付款结算账户';
+
+-- 12. 计件默认单价（HIGH-2；唯一 品种×工序，INV-3：改本表不影响历史快照）
+CREATE TABLE `fruit_piecework_price` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '编号',
+  `fruit_type_id` BIGINT NOT NULL COMMENT '水果品种编号（fruit_type.id）',
+  `process_type_id` BIGINT NOT NULL COMMENT '工序编号（fruit_process_type.id）',
+  `unit_price` DECIMAL(12,4) NOT NULL COMMENT '默认单价（元/kg，DECIMAL(12,4)）',
+  `status` TINYINT NOT NULL DEFAULT 0 COMMENT '状态（0开启 1停用）',
+  `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注',
+  `creator` VARCHAR(64) NULL DEFAULT '' COMMENT '创建者',
+  `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updater` VARCHAR(64) NULL DEFAULT '' COMMENT '更新者',
+  `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `deleted` BIT(1) NOT NULL DEFAULT b'0' COMMENT '是否删除',
+  `tenant_id` BIGINT NOT NULL DEFAULT 0 COMMENT '租户编号',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_piecework_price` (`tenant_id`, `fruit_type_id`, `process_type_id`) USING BTREE,
+  INDEX `idx_pwp_fruit_type` (`fruit_type_id`) USING BTREE,
+  INDEX `idx_pwp_process_type` (`process_type_id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '计件默认单价';
+
+-- 第二批回滚：
+-- DROP TABLE IF EXISTS `fruit_product_attribute_value`;
+-- DROP TABLE IF EXISTS `fruit_product_attribute`;
+-- DROP TABLE IF EXISTS `fruit_settlement_account`;
+-- DROP TABLE IF EXISTS `fruit_piecework_price`;
+
+-- 第二批菜单与权限按钮（产品属性/结算账户/计件单价）
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('产品属性管理', '', 2, 9, 25538, 'product-attribute', '', 'fruit/product-attribute/index', 'ProductAttribute', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+SET @parentId := LAST_INSERT_ID();
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('产品属性查询', 'fruit:product-attribute:query', 3, 1, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('产品属性创建', 'fruit:product-attribute:create', 3, 2, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('产品属性更新', 'fruit:product-attribute:update', 3, 3, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('产品属性删除', 'fruit:product-attribute:delete', 3, 4, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('产品属性导出', 'fruit:product-attribute:export', 3, 5, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('结算账户管理', '', 2, 10, 25538, 'settlement-account', '', 'fruit/settlement-account/index', 'SettlementAccount', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+SET @parentId := LAST_INSERT_ID();
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('结算账户查询', 'fruit:settlement-account:query', 3, 1, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('结算账户创建', 'fruit:settlement-account:create', 3, 2, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('结算账户更新', 'fruit:settlement-account:update', 3, 3, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('结算账户删除', 'fruit:settlement-account:delete', 3, 4, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('结算账户导出', 'fruit:settlement-account:export', 3, 5, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('计件单价管理', '', 2, 11, 25538, 'piecework-price', '', 'fruit/piecework-price/index', 'PieceworkPrice', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+SET @parentId := LAST_INSERT_ID();
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('计件单价查询', 'fruit:piecework-price:query', 3, 1, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('计件单价创建', 'fruit:piecework-price:create', 3, 2, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('计件单价更新', 'fruit:piecework-price:update', 3, 3, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('计件单价删除', 'fruit:piecework-price:delete', 3, 4, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('计件单价导出', 'fruit:piecework-price:export', 3, 5, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+
+-- 第二批菜单回滚：
+-- DELETE FROM `system_menu` WHERE `permission` LIKE 'fruit:product-attribute:%' OR `permission` LIKE 'fruit:settlement-account:%' OR `permission` LIKE 'fruit:piecework-price:%';
+-- DELETE FROM `system_menu` WHERE `parent_id` = 25538 AND `type` = 2 AND `sort` >= 9 AND `creator` = 'backend-dev';

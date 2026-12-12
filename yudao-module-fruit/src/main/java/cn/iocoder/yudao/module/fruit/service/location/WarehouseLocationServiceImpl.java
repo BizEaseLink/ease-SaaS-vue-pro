@@ -31,9 +31,13 @@ public class WarehouseLocationServiceImpl implements WarehouseLocationService {
 
     @Resource
     private WarehouseLocationMapper warehouseLocationMapper;
+    @Resource
+    private cn.iocoder.yudao.module.fruit.dal.mysql.warehouse.WarehouseMapper warehouseMapper;
 
     @Override
     public Long createWarehouseLocation(WarehouseLocationSaveReqVO createReqVO) {
+        // 校验仓库存在
+        validateWarehouseExists(createReqVO.getWarehouseId());
         // 校验编码唯一（同仓库内）
         validateWarehouseLocationCodeUnique(null, createReqVO.getWarehouseId(), createReqVO.getCode());
         // 插入
@@ -48,6 +52,8 @@ public class WarehouseLocationServiceImpl implements WarehouseLocationService {
     public void updateWarehouseLocation(WarehouseLocationSaveReqVO updateReqVO) {
         // 校验存在
         validateWarehouseLocationExists(updateReqVO.getId());
+        // 校验仓库存在
+        validateWarehouseExists(updateReqVO.getWarehouseId());
         // 校验编码唯一（同仓库内）
         validateWarehouseLocationCodeUnique(updateReqVO.getId(), updateReqVO.getWarehouseId(), updateReqVO.getCode());
         // 更新
@@ -70,6 +76,13 @@ public class WarehouseLocationServiceImpl implements WarehouseLocationService {
         }
 
 
+
+
+    private void validateWarehouseExists(Long warehouseId) {
+        if (warehouseMapper.selectById(warehouseId) == null) {
+            throw exception(WAREHOUSE_NOT_EXISTS);
+        }
+    }
 
     private void validateWarehouseLocationCodeUnique(Long id, Long warehouseId, String code) {
         WarehouseLocationDO warehouseLocation = warehouseLocationMapper.selectByWarehouseIdAndCode(warehouseId, code);

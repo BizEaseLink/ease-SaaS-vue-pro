@@ -43,4 +43,17 @@ public interface ErrorCodeConstants {
     ErrorCode PROCESS_TYPE_NOT_EXISTS = new ErrorCode(1_100_000_015, "工序不存在");
     ErrorCode PROCESS_TYPE_CODE_DUPLICATE = new ErrorCode(1_100_000_016, "工序编码已存在");
 
+
+    // ========== 基础资料 产品属性 ==========
+    ErrorCode PRODUCT_ATTRIBUTE_NOT_EXISTS = new ErrorCode(1_100_000_017, "产品属性不存在");
+    ErrorCode PRODUCT_ATTRIBUTE_CODE_DUPLICATE = new ErrorCode(1_100_000_018, "产品属性编码已存在");
+
+    // ========== 基础资料 结算账户 ==========
+    ErrorCode SETTLEMENT_ACCOUNT_NOT_EXISTS = new ErrorCode(1_100_000_019, "结算账户不存在");
+    ErrorCode SETTLEMENT_ACCOUNT_CODE_DUPLICATE = new ErrorCode(1_100_000_020, "结算账户编码已存在");
+
+    // ========== 基础资料 计件默认单价 ==========
+    ErrorCode PIECEWORK_PRICE_NOT_EXISTS = new ErrorCode(1_100_000_021, "计件默认单价不存在");
+    ErrorCode PIECEWORK_PRICE_DUPLICATE = new ErrorCode(1_100_000_022, "该品种与工序的默认单价已存在");
+
 }
