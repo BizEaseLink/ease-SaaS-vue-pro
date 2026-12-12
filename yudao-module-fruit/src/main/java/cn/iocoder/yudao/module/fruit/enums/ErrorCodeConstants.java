@@ -78,4 +78,13 @@ public interface ErrorCodeConstants {
     ErrorCode BATCH_NOT_EXISTS = new ErrorCode(1_100_000_032, "生产批次不存在");
     ErrorCode BATCH_NO_DUPLICATE = new ErrorCode(1_100_000_033, "批次号已存在（含已删除记录，暂不可复用）");
 
+    // ========== 原料验收单 ==========
+    ErrorCode RECEIPT_NOT_EXISTS = new ErrorCode(1_100_000_035, "原料验收单不存在");
+    ErrorCode RECEIPT_NO_DUPLICATE = new ErrorCode(1_100_000_036, "验收单号已存在（含已删除记录，暂不可复用）");
+    ErrorCode RECEIPT_STATUS_INVALID = new ErrorCode(1_100_000_037, "验收单当前状态不允许该操作");
+    ErrorCode RECEIPT_ITEM_EMPTY = new ErrorCode(1_100_000_038, "验收明细不能为空");
+    ErrorCode RECEIPT_DEDUCT_INVALID = new ErrorCode(1_100_000_039, "扣减校验失败（扣减不能为负、净重须大于 0、扣减不得等于到货，整批拒收请走独立拒收流程）");
+    ErrorCode RECEIPT_MULTI_TYPE = new ErrorCode(1_100_000_040, "一次验收只能一个品种，多品种请拆成多张验收单");
+    ErrorCode RECEIPT_DEDUCT_RATE_WEIGHT = new ErrorCode(1_100_000_041, "扣减比例与扣减重量须二选一必填");
+
 }
