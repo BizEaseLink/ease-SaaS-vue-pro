@@ -73,4 +73,8 @@ public interface ErrorCodeConstants {
     ErrorCode INVENTORY_CHANGE_QTY_INVALID = new ErrorCode(1_100_000_030, "库存变动数量不能为 0");
     ErrorCode INVENTORY_INSUFFICIENT_STOCK = new ErrorCode(1_100_000_031, "库存不足，无法完成本次变动");
 
+    // ========== 生产批次 ==========
+    ErrorCode BATCH_NOT_EXISTS = new ErrorCode(1_100_000_032, "生产批次不存在");
+    ErrorCode BATCH_NO_DUPLICATE = new ErrorCode(1_100_000_033, "批次号已存在（含已删除记录，暂不可复用）");
+
 }
