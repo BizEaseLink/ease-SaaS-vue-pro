@@ -62,14 +62,19 @@ CREATE TABLE `fruit_inventory_transaction` (
 -- DROP TABLE IF EXISTS `fruit_inventory_balance`;
 
 -- ------------------------------------------------------------
--- 菜单：原料库存（余额+流水查询，FE-2.3 使用）
--- [REVIEW-FIX LOW-1] 父菜单按 path 定位，重放安全
+-- 菜单：原料库存（余额+流水查询 + 变动/重建，FE-2.3 使用）
+-- 幂等：先删旧（子菜单+按钮）再插，重放安全
+-- [REVIEW-FIX MEDIUM-1] change/rebuild 独立权限点，不挂 query
 -- ------------------------------------------------------------
 SET @topId := (SELECT id FROM system_menu WHERE path = '/fruit' AND type = 1 AND deleted = 0 LIMIT 1);
+DELETE FROM `system_menu` WHERE `permission` IN ('fruit:inventory:query', 'fruit:inventory:change', 'fruit:inventory:rebuild');
+DELETE FROM `system_menu` WHERE `parent_id` = @topId AND `type` = 2 AND `sort` = 13 AND `creator` = 'backend-dev';
 INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('原料库存', '', 2, 13, @topId, 'inventory', '', 'fruit/inventory/index', 'Inventory', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
 SET @parentId := LAST_INSERT_ID();
 INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES
-('库存查询', 'fruit:inventory:query', 3, 1, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+('库存查询', 'fruit:inventory:query', 3, 1, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev'),
+('库存变动', 'fruit:inventory:change', 3, 2, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev'),
+('余额重建', 'fruit:inventory:rebuild', 3, 3, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
 
 -- 菜单回滚：
 -- DELETE FROM `system_menu` WHERE `permission` LIKE 'fruit:inventory:%';

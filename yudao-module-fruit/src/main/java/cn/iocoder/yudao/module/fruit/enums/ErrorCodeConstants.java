@@ -72,6 +72,7 @@ public interface ErrorCodeConstants {
     // ========== 库存账本 ==========
     ErrorCode INVENTORY_CHANGE_QTY_INVALID = new ErrorCode(1_100_000_030, "库存变动数量不能为 0");
     ErrorCode INVENTORY_INSUFFICIENT_STOCK = new ErrorCode(1_100_000_031, "库存不足，无法完成本次变动");
+    ErrorCode INVENTORY_TX_TYPE_QTY_MISMATCH = new ErrorCode(1_100_000_034, "流水类型与数量符号不一致（入库类须为正、出库类须为负）");
 
     // ========== 生产批次 ==========
     ErrorCode BATCH_NOT_EXISTS = new ErrorCode(1_100_000_032, "生产批次不存在");

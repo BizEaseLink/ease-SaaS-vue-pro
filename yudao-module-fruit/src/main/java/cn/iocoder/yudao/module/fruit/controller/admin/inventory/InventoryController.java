@@ -59,15 +59,15 @@ public class InventoryController {
 
     @PostMapping("/change")
     @Operation(summary = "库存变动（同事务写流水 + 更新余额，INV-5/6）")
-    @PreAuthorize("@ss.hasPermission('fruit:inventory:query')")
+    @PreAuthorize("@ss.hasPermission('fruit:inventory:change')")
     public CommonResult<InventoryBalanceRespVO> change(@Valid @RequestBody InventoryChangeReqVO reqVO) {
         InventoryBalanceDO balance = inventoryService.change(reqVO);
         return success(BeanUtils.toBean(balance, InventoryBalanceRespVO.class));
     }
 
     @PostMapping("/rebuild")
-    @Operation(summary = "余额重建（由 Σ流水 重建全部余额，管理工具）")
-    @PreAuthorize("@ss.hasPermission('fruit:inventory:query')")
+    @Operation(summary = "余额重建（由 Σ流水 重建全部余额，管理工具，建议低峰期执行）")
+    @PreAuthorize("@ss.hasPermission('fruit:inventory:rebuild')")
     public CommonResult<Integer> rebuildBalance() {
         return success(inventoryService.rebuildBalance());
     }

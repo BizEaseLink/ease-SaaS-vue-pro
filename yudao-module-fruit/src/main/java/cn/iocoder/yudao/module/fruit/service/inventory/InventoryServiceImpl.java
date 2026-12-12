@@ -45,6 +45,13 @@ public class InventoryServiceImpl implements InventoryService {
         if (qty == null || qty.compareTo(BigDecimal.ZERO) == 0) {
             throw exception(INVENTORY_CHANGE_QTY_INVALID);
         }
+        // 流水类型与数量符号一致性（LOW-4）：入库类须为正、出库类须为负，ADJUST 可正可负
+        String transactionType = reqVO.getTransactionType();
+        boolean isOut = "OUT".equals(transactionType) || "TRANSFER_OUT".equals(transactionType);
+        boolean isIn = "IN".equals(transactionType) || "TRANSFER_IN".equals(transactionType);
+        if ((isOut && qty.signum() > 0) || (isIn && qty.signum() < 0)) {
+            throw exception(INVENTORY_TX_TYPE_QTY_MISMATCH);
+        }
         Long tenantId = TenantContextHolder.getRequiredTenantId();
         Long batchId = reqVO.getBatchId() == null ? 0L : reqVO.getBatchId();
         Long locationId = reqVO.getLocationId() == null ? 0L : reqVO.getLocationId();
