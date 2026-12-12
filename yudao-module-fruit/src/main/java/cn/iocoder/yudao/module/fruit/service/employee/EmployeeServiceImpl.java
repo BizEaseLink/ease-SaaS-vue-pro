@@ -32,9 +32,16 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     @Resource
     private EmployeeMapper employeeMapper;
+    @Resource
+    private cn.iocoder.yudao.module.fruit.service.coderule.CodeRuleService codeRuleService;
 
     @Override
     public Long createEmployee(EmployeeSaveReqVO createReqVO) {
+        // 校验编码唯一
+                // 编码为空时按编码规则自动生成（方案 §6.1）
+        if (cn.hutool.core.util.StrUtil.isBlank(createReqVO.getCode())) {
+            createReqVO.setCode(codeRuleService.createCode(cn.iocoder.yudao.module.fruit.enums.coderule.CodeRuleBizTypeEnum.EMPLOYEE.getBizType()));
+        }
         // 校验编码唯一
         validateEmployeeCodeUnique(null, createReqVO.getCode());
         // 插入

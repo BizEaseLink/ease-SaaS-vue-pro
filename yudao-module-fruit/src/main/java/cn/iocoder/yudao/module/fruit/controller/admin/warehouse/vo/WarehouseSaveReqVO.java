@@ -13,7 +13,7 @@ public class WarehouseSaveReqVO {
     private Long id;
 
     @Schema(description = "仓库编码", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotEmpty(message = "仓库编码不能为空")
+    @Size(max = 32, message = "编码最长 32 字符")
     private String code;
 
     @Schema(description = "仓库名称（如 成品仓/原料仓）", requiredMode = Schema.RequiredMode.REQUIRED, example = "芋艿")

@@ -14,7 +14,7 @@ public class ProductAttributeSaveReqVO {
     private Long id;
 
     @Schema(description = "属性编码", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotEmpty(message = "属性编码不能为空")
+    @Size(max = 32, message = "编码最长 32 字符")
     private String code;
 
     @Schema(description = "属性名称（如 形态/规格/等级/包装）", requiredMode = Schema.RequiredMode.REQUIRED, example = "张三")

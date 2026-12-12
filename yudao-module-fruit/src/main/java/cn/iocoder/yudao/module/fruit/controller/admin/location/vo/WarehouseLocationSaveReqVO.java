@@ -17,7 +17,7 @@ public class WarehouseLocationSaveReqVO {
     private Long warehouseId;
 
     @Schema(description = "库位编码（仓库内唯一）", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotEmpty(message = "库位编码（仓库内唯一）不能为空")
+    @Size(max = 32, message = "编码最长 32 字符")
     private String code;
 
     @Schema(description = "库位名称（如 一号冰库 A 区）", requiredMode = Schema.RequiredMode.REQUIRED, example = "赵六")

@@ -13,7 +13,7 @@ public class FruitTypeSaveReqVO {
     private Long id;
 
     @Schema(description = "品种编码", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotEmpty(message = "品种编码不能为空")
+    @Size(max = 32, message = "编码最长 32 字符")
     private String code;
 
     @Schema(description = "品种名称（如 菠萝/芒果）", requiredMode = Schema.RequiredMode.REQUIRED, example = "赵六")

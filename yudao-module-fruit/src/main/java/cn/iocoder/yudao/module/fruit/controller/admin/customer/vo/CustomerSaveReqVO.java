@@ -13,7 +13,7 @@ public class CustomerSaveReqVO {
     private Long id;
 
     @Schema(description = "客户编码", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotEmpty(message = "客户编码不能为空")
+    @Size(max = 32, message = "编码最长 32 字符")
     private String code;
 
     @Schema(description = "客户名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "李四")

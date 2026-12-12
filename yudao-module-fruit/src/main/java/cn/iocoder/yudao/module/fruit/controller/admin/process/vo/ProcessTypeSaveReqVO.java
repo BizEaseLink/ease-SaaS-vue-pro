@@ -13,7 +13,7 @@ public class ProcessTypeSaveReqVO {
     private Long id;
 
     @Schema(description = "工序编码（如 PEEL_CORE）", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotEmpty(message = "工序编码（如 PEEL_CORE）不能为空")
+    @Size(max = 32, message = "编码最长 32 字符")
     private String code;
 
     @Schema(description = "工序名称（如 去皮去心）", requiredMode = Schema.RequiredMode.REQUIRED, example = "张三")

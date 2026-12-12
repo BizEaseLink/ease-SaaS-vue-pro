@@ -33,12 +33,19 @@ public class ProductServiceImpl implements ProductService {
     @Resource
     private ProductMapper productMapper;
     @Resource
+    private cn.iocoder.yudao.module.fruit.service.coderule.CodeRuleService codeRuleService;
+    @Resource
     private cn.iocoder.yudao.module.fruit.dal.mysql.type.FruitTypeMapper fruitTypeMapper;
 
     @Override
     public Long createProduct(ProductSaveReqVO createReqVO) {
         // 校验水果品种存在
         validateFruitTypeExists(createReqVO.getFruitTypeId());
+        // 校验编码唯一
+                // 编码为空时按编码规则自动生成（方案 §6.1）
+        if (cn.hutool.core.util.StrUtil.isBlank(createReqVO.getCode())) {
+            createReqVO.setCode(codeRuleService.createCode(cn.iocoder.yudao.module.fruit.enums.coderule.CodeRuleBizTypeEnum.PRODUCT.getBizType()));
+        }
         // 校验编码唯一
         validateProductCodeUnique(null, createReqVO.getCode());
         // 插入

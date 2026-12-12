@@ -61,4 +61,11 @@ public interface ErrorCodeConstants {
     // ========== 通用：唯一键冲突（D13-C′ 兜底） ==========
     ErrorCode DUPLICATE_KEY = new ErrorCode(1_100_000_024, "该编码已存在（可能属于已删除记录），请更换编码");
 
+
+    // ========== 编码规则 ==========
+    ErrorCode CODE_RULE_NOT_EXISTS = new ErrorCode(1_100_000_025, "编码规则不存在（业务类型：{}）");
+    ErrorCode CODE_RULE_DELETE_SYSTEM = new ErrorCode(1_100_000_026, "内置编码规则不能删除");
+    ErrorCode CODE_RULE_DUPLICATE = new ErrorCode(1_100_000_027, "该业务类型的编码规则已存在（含已删除记录，暂不可复用）");
+    ErrorCode CODE_RULE_TEMPLATE_INVALID = new ErrorCode(1_100_000_028, "编码模板非法（只允许 yyyy/yy/mm/dd/hh 参数与字面量，不含空白）");
+
 }

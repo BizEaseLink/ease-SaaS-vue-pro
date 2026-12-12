@@ -13,7 +13,7 @@ public class SettlementAccountSaveReqVO {
     private Long id;
 
     @Schema(description = "账户编码", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotEmpty(message = "账户编码不能为空")
+    @Size(max = 32, message = "编码最长 32 字符")
     private String code;
 
     @Schema(description = "账户名称（如 现金/微信/工行尾号1234）", requiredMode = Schema.RequiredMode.REQUIRED, example = "张三")

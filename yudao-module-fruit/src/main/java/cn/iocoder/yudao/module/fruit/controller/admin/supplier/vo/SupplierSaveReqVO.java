@@ -13,7 +13,7 @@ public class SupplierSaveReqVO {
     private Long id;
 
     @Schema(description = "供应商编码", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotEmpty(message = "供应商编码不能为空")
+    @Size(max = 32, message = "编码最长 32 字符")
     private String code;
 
     @Schema(description = "供应商名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "芋艿")

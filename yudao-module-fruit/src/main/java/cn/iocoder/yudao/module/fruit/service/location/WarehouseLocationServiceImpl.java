@@ -33,6 +33,8 @@ public class WarehouseLocationServiceImpl implements WarehouseLocationService {
     @Resource
     private WarehouseLocationMapper warehouseLocationMapper;
     @Resource
+    private cn.iocoder.yudao.module.fruit.service.coderule.CodeRuleService codeRuleService;
+    @Resource
     private cn.iocoder.yudao.module.fruit.dal.mysql.warehouse.WarehouseMapper warehouseMapper;
 
     @Override
@@ -40,6 +42,11 @@ public class WarehouseLocationServiceImpl implements WarehouseLocationService {
         // 校验仓库存在
         validateWarehouseExists(createReqVO.getWarehouseId());
         // 校验编码唯一（同仓库内）
+                // 编码为空时按编码规则自动生成（方案 §6.1）
+        if (cn.hutool.core.util.StrUtil.isBlank(createReqVO.getCode())) {
+            createReqVO.setCode(codeRuleService.createCode(cn.iocoder.yudao.module.fruit.enums.coderule.CodeRuleBizTypeEnum.WAREHOUSE_LOCATION.getBizType()));
+        }
+        // 校验编码唯一
         validateWarehouseLocationCodeUnique(null, createReqVO.getWarehouseId(), createReqVO.getCode());
         // 插入
         WarehouseLocationDO warehouseLocation = BeanUtils.toBean(createReqVO, WarehouseLocationDO.class);

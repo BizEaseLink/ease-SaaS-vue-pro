@@ -78,4 +78,12 @@ public interface ProductAttributeService {
      */
     List<ProductAttributeDO> getProductAttributeList();
 
+
+    /**
+     * 获得产品属性值精简列表（仅开启项，供前端按属性分组多选）
+     *
+     * @return 产品属性值精简列表
+     */
+    List<ProductAttributeValueSimpleRespVO> getProductAttributeValueSimpleList();
+
 }

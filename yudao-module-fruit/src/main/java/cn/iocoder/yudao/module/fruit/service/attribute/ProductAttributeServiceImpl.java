@@ -2,6 +2,10 @@ package cn.iocoder.yudao.module.fruit.service.attribute;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+
+import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.dao.DuplicateKeyException;
 import javax.annotation.Resource;
@@ -22,6 +26,7 @@ import cn.iocoder.yudao.module.fruit.dal.mysql.attribute.ProductAttributeValueMa
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.diffList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.*;
 
 /**
@@ -36,11 +41,18 @@ public class ProductAttributeServiceImpl implements ProductAttributeService {
     @Resource
     private ProductAttributeMapper productAttributeMapper;
     @Resource
+    private cn.iocoder.yudao.module.fruit.service.coderule.CodeRuleService codeRuleService;
+    @Resource
     private ProductAttributeValueMapper productAttributeValueMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createProductAttribute(ProductAttributeSaveReqVO createReqVO) {
+        // 校验编码唯一
+                // 编码为空时按编码规则自动生成（方案 §6.1）
+        if (cn.hutool.core.util.StrUtil.isBlank(createReqVO.getCode())) {
+            createReqVO.setCode(codeRuleService.createCode(cn.iocoder.yudao.module.fruit.enums.coderule.CodeRuleBizTypeEnum.PRODUCT_ATTRIBUTE.getBizType()));
+        }
         // 校验编码唯一
         validateProductAttributeCodeUnique(null, createReqVO.getCode());
         // 插入
@@ -187,6 +199,26 @@ public class ProductAttributeServiceImpl implements ProductAttributeService {
     @Override
     public List<ProductAttributeDO> getProductAttributeList() {
         return productAttributeMapper.selectList();
+    }
+
+
+    @Override
+    public List<ProductAttributeValueSimpleRespVO> getProductAttributeValueSimpleList() {
+        List<ProductAttributeValueDO> values = productAttributeValueMapper.selectList(
+                new LambdaQueryWrapperX<ProductAttributeValueDO>()
+                        .eq(ProductAttributeValueDO::getStatus, CommonStatusEnum.ENABLE.getStatus())
+                        .orderByAsc(ProductAttributeValueDO::getAttributeId)
+                        .orderByAsc(ProductAttributeValueDO::getSort));
+        Map<Long, ProductAttributeDO> attrMap = convertMap(productAttributeMapper.selectList(),
+                ProductAttributeDO::getId);
+        List<ProductAttributeValueSimpleRespVO> result = new ArrayList<>();
+        for (ProductAttributeValueDO value : values) {
+            ProductAttributeValueSimpleRespVO vo = BeanUtils.toBean(value, ProductAttributeValueSimpleRespVO.class);
+            ProductAttributeDO attr = attrMap.get(value.getAttributeId());
+            vo.setAttributeName(attr != null ? attr.getName() : "");
+            result.add(vo);
+        }
+        return result;
     }
 
 }
