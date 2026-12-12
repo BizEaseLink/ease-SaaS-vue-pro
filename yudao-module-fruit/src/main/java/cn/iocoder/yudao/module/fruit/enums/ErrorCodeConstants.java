@@ -57,4 +57,8 @@ public interface ErrorCodeConstants {
     ErrorCode PIECEWORK_PRICE_NOT_EXISTS = new ErrorCode(1_100_000_021, "计件默认单价不存在");
     ErrorCode PIECEWORK_PRICE_DUPLICATE = new ErrorCode(1_100_000_022, "该品种与工序的默认单价已存在（含已删除记录，暂不可复用）");
 
+
+    // ========== 通用：唯一键冲突（D13-C′ 兜底） ==========
+    ErrorCode DUPLICATE_KEY = new ErrorCode(1_100_000_024, "该编码已存在（可能属于已删除记录），请更换编码");
+
 }
