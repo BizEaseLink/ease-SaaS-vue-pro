@@ -30,6 +30,11 @@ public interface SettlementAccountMapper extends BaseMapperX<SettlementAccountDO
     }
 
 
+
+    // [D13-A] 含已删除行的编码查询（raw SQL 绕过逻辑删除，租户拦截器自动追加 tenant_id）
+    @org.apache.ibatis.annotations.Select("SELECT * FROM fruit_settlement_account WHERE code = #{code} LIMIT 1")
+    SettlementAccountDO selectByCodeIncludeDeleted(@org.apache.ibatis.annotations.Param("code") String code);
+
     default SettlementAccountDO selectByCode(String code) {
         return selectOne(SettlementAccountDO::getCode, code);
     }

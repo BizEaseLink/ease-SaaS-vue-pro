@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.fruit.service.price;
 
 import cn.hutool.core.collection.CollUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
 import javax.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,7 +47,11 @@ public class PieceworkPriceServiceImpl implements PieceworkPriceService {
         validatePieceworkPriceUnique(null, createReqVO.getFruitTypeId(), createReqVO.getProcessTypeId());
         // 插入
         PieceworkPriceDO pieceworkPrice = BeanUtils.toBean(createReqVO, PieceworkPriceDO.class);
-        pieceworkPriceMapper.insert(pieceworkPrice);
+        try {
+            pieceworkPriceMapper.insert(pieceworkPrice);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(PIECEWORK_PRICE_DUPLICATE);
+        }
 
         // 返回
         return pieceworkPrice.getId();
@@ -62,7 +67,11 @@ public class PieceworkPriceServiceImpl implements PieceworkPriceService {
         validatePieceworkPriceUnique(updateReqVO.getId(), updateReqVO.getFruitTypeId(), updateReqVO.getProcessTypeId());
         // 更新
         PieceworkPriceDO updateObj = BeanUtils.toBean(updateReqVO, PieceworkPriceDO.class);
-        pieceworkPriceMapper.updateById(updateObj);
+        try {
+            pieceworkPriceMapper.updateById(updateObj);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(PIECEWORK_PRICE_DUPLICATE);
+        }
     }
 
     @Override
@@ -94,7 +103,7 @@ public class PieceworkPriceServiceImpl implements PieceworkPriceService {
     }
 
     private void validatePieceworkPriceUnique(Long id, Long fruitTypeId, Long processTypeId) {
-        PieceworkPriceDO price = pieceworkPriceMapper.selectByFruitTypeIdAndProcessTypeId(fruitTypeId, processTypeId);
+        PieceworkPriceDO price = pieceworkPriceMapper.selectByFruitTypeIdAndProcessTypeIdIncludeDeleted(fruitTypeId, processTypeId);
         if (price == null) {
             return;
         }

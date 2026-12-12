@@ -31,6 +31,11 @@ public interface CustomerMapper extends BaseMapperX<CustomerDO> {
     }
 
 
+
+    // [D13-A] 含已删除行的编码查询（raw SQL 绕过逻辑删除，租户拦截器自动追加 tenant_id）
+    @org.apache.ibatis.annotations.Select("SELECT * FROM fruit_customer WHERE code = #{code} LIMIT 1")
+    CustomerDO selectByCodeIncludeDeleted(@org.apache.ibatis.annotations.Param("code") String code);
+
     default CustomerDO selectByCode(String code) {
         return selectOne(CustomerDO::getCode, code);
     }

@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.fruit.service.account;
 
 import cn.hutool.core.collection.CollUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
 import javax.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +39,11 @@ public class SettlementAccountServiceImpl implements SettlementAccountService {
         validateSettlementAccountCodeUnique(null, createReqVO.getCode());
         // 插入
         SettlementAccountDO settlementAccount = BeanUtils.toBean(createReqVO, SettlementAccountDO.class);
-        settlementAccountMapper.insert(settlementAccount);
+        try {
+            settlementAccountMapper.insert(settlementAccount);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(SETTLEMENT_ACCOUNT_CODE_DUPLICATE);
+        }
 
         // 返回
         return settlementAccount.getId();
@@ -52,7 +57,11 @@ public class SettlementAccountServiceImpl implements SettlementAccountService {
         validateSettlementAccountCodeUnique(updateReqVO.getId(), updateReqVO.getCode());
         // 更新
         SettlementAccountDO updateObj = BeanUtils.toBean(updateReqVO, SettlementAccountDO.class);
-        settlementAccountMapper.updateById(updateObj);
+        try {
+            settlementAccountMapper.updateById(updateObj);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(SETTLEMENT_ACCOUNT_CODE_DUPLICATE);
+        }
     }
 
     @Override
@@ -72,7 +81,7 @@ public class SettlementAccountServiceImpl implements SettlementAccountService {
 
 
     private void validateSettlementAccountCodeUnique(Long id, String code) {
-        SettlementAccountDO account = settlementAccountMapper.selectByCode(code);
+        SettlementAccountDO account = settlementAccountMapper.selectByCodeIncludeDeleted(code);
         if (account == null) {
             return;
         }

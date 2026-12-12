@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.fruit.service.type;
 
 import cn.hutool.core.collection.CollUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
 import javax.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +39,11 @@ public class FruitTypeServiceImpl implements FruitTypeService {
         validateTypeCodeUnique(null, createReqVO.getCode());
         // 插入
         FruitTypeDO type = BeanUtils.toBean(createReqVO, FruitTypeDO.class);
-        typeMapper.insert(type);
+        try {
+            typeMapper.insert(type);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(TYPE_CODE_DUPLICATE);
+        }
 
         // 返回
         return type.getId();
@@ -52,7 +57,11 @@ public class FruitTypeServiceImpl implements FruitTypeService {
         validateTypeCodeUnique(updateReqVO.getId(), updateReqVO.getCode());
         // 更新
         FruitTypeDO updateObj = BeanUtils.toBean(updateReqVO, FruitTypeDO.class);
-        typeMapper.updateById(updateObj);
+        try {
+            typeMapper.updateById(updateObj);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(TYPE_CODE_DUPLICATE);
+        }
     }
 
     @Override
@@ -72,7 +81,7 @@ public class FruitTypeServiceImpl implements FruitTypeService {
 
 
     private void validateTypeCodeUnique(Long id, String code) {
-        FruitTypeDO type = typeMapper.selectByCode(code);
+        FruitTypeDO type = typeMapper.selectByCodeIncludeDeleted(code);
         if (type == null) {
             return;
         }

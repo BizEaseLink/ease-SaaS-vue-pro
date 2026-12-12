@@ -29,6 +29,11 @@ public interface ProductAttributeMapper extends BaseMapperX<ProductAttributeDO> 
     }
 
 
+
+    // [D13-A] 含已删除行的编码查询（raw SQL 绕过逻辑删除，租户拦截器自动追加 tenant_id）
+    @org.apache.ibatis.annotations.Select("SELECT * FROM fruit_product_attribute WHERE code = #{code} LIMIT 1")
+    ProductAttributeDO selectByCodeIncludeDeleted(@org.apache.ibatis.annotations.Param("code") String code);
+
     default ProductAttributeDO selectByCode(String code) {
         return selectOne(ProductAttributeDO::getCode, code);
     }

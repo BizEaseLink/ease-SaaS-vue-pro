@@ -29,6 +29,10 @@ public interface PieceworkPriceMapper extends BaseMapperX<PieceworkPriceDO> {
     }
 
 
+    // [D13-A] 含已删除行的查询（raw SQL 绕过逻辑删除，租户拦截器自动追加 tenant_id）
+    @org.apache.ibatis.annotations.Select("SELECT * FROM fruit_piecework_price WHERE fruit_type_id = #{fruitTypeId} AND process_type_id = #{processTypeId} LIMIT 1")
+    PieceworkPriceDO selectByFruitTypeIdAndProcessTypeIdIncludeDeleted(@org.apache.ibatis.annotations.Param("fruitTypeId") Long fruitTypeId, @org.apache.ibatis.annotations.Param("processTypeId") Long processTypeId);
+
     default PieceworkPriceDO selectByFruitTypeIdAndProcessTypeId(Long fruitTypeId, Long processTypeId) {
         return selectOne(new LambdaQueryWrapperX<PieceworkPriceDO>()
                 .eq(PieceworkPriceDO::getFruitTypeId, fruitTypeId)

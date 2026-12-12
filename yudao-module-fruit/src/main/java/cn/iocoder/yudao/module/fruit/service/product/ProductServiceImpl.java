@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.fruit.service.product;
 
 import cn.hutool.core.collection.CollUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
 import javax.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,7 +43,11 @@ public class ProductServiceImpl implements ProductService {
         validateProductCodeUnique(null, createReqVO.getCode());
         // 插入
         ProductDO product = BeanUtils.toBean(createReqVO, ProductDO.class);
-        productMapper.insert(product);
+        try {
+            productMapper.insert(product);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(PRODUCT_CODE_DUPLICATE);
+        }
 
         // 返回
         return product.getId();
@@ -58,7 +63,11 @@ public class ProductServiceImpl implements ProductService {
         validateProductCodeUnique(updateReqVO.getId(), updateReqVO.getCode());
         // 更新
         ProductDO updateObj = BeanUtils.toBean(updateReqVO, ProductDO.class);
-        productMapper.updateById(updateObj);
+        try {
+            productMapper.updateById(updateObj);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(PRODUCT_CODE_DUPLICATE);
+        }
     }
 
     @Override
@@ -85,7 +94,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     private void validateProductCodeUnique(Long id, String code) {
-        ProductDO product = productMapper.selectByCode(code);
+        ProductDO product = productMapper.selectByCodeIncludeDeleted(code);
         if (product == null) {
             return;
         }

@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.fruit.service.employee;
 
 import cn.hutool.core.collection.CollUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
 import javax.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +39,11 @@ public class EmployeeServiceImpl implements EmployeeService {
         validateEmployeeCodeUnique(null, createReqVO.getCode());
         // 插入
         EmployeeDO employee = BeanUtils.toBean(createReqVO, EmployeeDO.class);
-        employeeMapper.insert(employee);
+        try {
+            employeeMapper.insert(employee);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(EMPLOYEE_CODE_DUPLICATE);
+        }
 
         // 返回
         return employee.getId();
@@ -52,7 +57,11 @@ public class EmployeeServiceImpl implements EmployeeService {
         validateEmployeeCodeUnique(updateReqVO.getId(), updateReqVO.getCode());
         // 更新
         EmployeeDO updateObj = BeanUtils.toBean(updateReqVO, EmployeeDO.class);
-        employeeMapper.updateById(updateObj);
+        try {
+            employeeMapper.updateById(updateObj);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(EMPLOYEE_CODE_DUPLICATE);
+        }
     }
 
     @Override
@@ -72,7 +81,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 
 
     private void validateEmployeeCodeUnique(Long id, String code) {
-        EmployeeDO employee = employeeMapper.selectByCode(code);
+        EmployeeDO employee = employeeMapper.selectByCodeIncludeDeleted(code);
         if (employee == null) {
             return;
         }

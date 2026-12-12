@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.fruit.service.warehouse;
 
 import cn.hutool.core.collection.CollUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
 import javax.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +39,11 @@ public class WarehouseServiceImpl implements WarehouseService {
         validateWarehouseCodeUnique(null, createReqVO.getCode());
         // 插入
         WarehouseDO warehouse = BeanUtils.toBean(createReqVO, WarehouseDO.class);
-        warehouseMapper.insert(warehouse);
+        try {
+            warehouseMapper.insert(warehouse);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(WAREHOUSE_CODE_DUPLICATE);
+        }
 
         // 返回
         return warehouse.getId();
@@ -52,7 +57,11 @@ public class WarehouseServiceImpl implements WarehouseService {
         validateWarehouseCodeUnique(updateReqVO.getId(), updateReqVO.getCode());
         // 更新
         WarehouseDO updateObj = BeanUtils.toBean(updateReqVO, WarehouseDO.class);
-        warehouseMapper.updateById(updateObj);
+        try {
+            warehouseMapper.updateById(updateObj);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(WAREHOUSE_CODE_DUPLICATE);
+        }
     }
 
     @Override
@@ -72,7 +81,7 @@ public class WarehouseServiceImpl implements WarehouseService {
 
 
     private void validateWarehouseCodeUnique(Long id, String code) {
-        WarehouseDO warehouse = warehouseMapper.selectByCode(code);
+        WarehouseDO warehouse = warehouseMapper.selectByCodeIncludeDeleted(code);
         if (warehouse == null) {
             return;
         }

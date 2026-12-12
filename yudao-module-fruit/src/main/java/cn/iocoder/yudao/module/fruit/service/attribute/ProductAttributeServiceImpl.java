@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.fruit.service.attribute;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
 import javax.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,7 +45,11 @@ public class ProductAttributeServiceImpl implements ProductAttributeService {
         validateProductAttributeCodeUnique(null, createReqVO.getCode());
         // 插入
         ProductAttributeDO productAttribute = BeanUtils.toBean(createReqVO, ProductAttributeDO.class);
-        productAttributeMapper.insert(productAttribute);
+        try {
+            productAttributeMapper.insert(productAttribute);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(PRODUCT_ATTRIBUTE_CODE_DUPLICATE);
+        }
 
 
         // 插入子表
@@ -62,10 +67,16 @@ public class ProductAttributeServiceImpl implements ProductAttributeService {
         validateProductAttributeCodeUnique(updateReqVO.getId(), updateReqVO.getCode());
         // 更新
         ProductAttributeDO updateObj = BeanUtils.toBean(updateReqVO, ProductAttributeDO.class);
-        productAttributeMapper.updateById(updateObj);
+        try {
+            productAttributeMapper.updateById(updateObj);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(PRODUCT_ATTRIBUTE_CODE_DUPLICATE);
+        }
 
-        // 更新子表
-        updateProductAttributeValueList(updateReqVO.getId(), updateReqVO.getProductAttributeValues());
+        // 更新子表（[REVIEW-FIX MEDIUM-1] 不传 productAttributeValues = 不动子表；传空列表 = 清空子表）
+        if (updateReqVO.getProductAttributeValues() != null) {
+            updateProductAttributeValueList(updateReqVO.getId(), updateReqVO.getProductAttributeValues());
+        }
     }
 
     @Override
@@ -93,7 +104,7 @@ public class ProductAttributeServiceImpl implements ProductAttributeService {
 
 
     private void validateProductAttributeCodeUnique(Long id, String code) {
-        ProductAttributeDO attribute = productAttributeMapper.selectByCode(code);
+        ProductAttributeDO attribute = productAttributeMapper.selectByCodeIncludeDeleted(code);
         if (attribute == null) {
             return;
         }
@@ -130,7 +141,11 @@ public class ProductAttributeServiceImpl implements ProductAttributeService {
             return;
         }
         list.forEach(o -> o.setAttributeId(attributeId).clean());
-        productAttributeValueMapper.insertBatch(list);
+        try {
+            productAttributeValueMapper.insertBatch(list);
+        } catch (DuplicateKeyException e) { // [D13-C′] 属性值重复兜底
+            throw exception(PRODUCT_ATTRIBUTE_VALUE_DUPLICATE);
+        }
     }
 
     private void updateProductAttributeValueList(Long attributeId, List<ProductAttributeValueDO> list) {
@@ -146,7 +161,11 @@ public class ProductAttributeServiceImpl implements ProductAttributeService {
 
 	    // 第二步，批量添加、修改、删除
 	    if (CollUtil.isNotEmpty(diffList.get(0))) {
-	        productAttributeValueMapper.insertBatch(diffList.get(0));
+	        try {
+	            productAttributeValueMapper.insertBatch(diffList.get(0));
+	        } catch (DuplicateKeyException e) { // [D13-C′] 属性值重复兜底
+	            throw exception(PRODUCT_ATTRIBUTE_VALUE_DUPLICATE);
+	        }
 	    }
 	    if (CollUtil.isNotEmpty(diffList.get(1))) {
 	        productAttributeValueMapper.updateBatch(diffList.get(1));

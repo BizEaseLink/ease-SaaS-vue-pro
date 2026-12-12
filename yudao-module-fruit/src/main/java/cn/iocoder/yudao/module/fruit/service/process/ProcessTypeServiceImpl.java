@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.fruit.service.process;
 
 import cn.hutool.core.collection.CollUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
 import javax.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +39,11 @@ public class ProcessTypeServiceImpl implements ProcessTypeService {
         validateProcessTypeCodeUnique(null, createReqVO.getCode());
         // 插入
         ProcessTypeDO processType = BeanUtils.toBean(createReqVO, ProcessTypeDO.class);
-        processTypeMapper.insert(processType);
+        try {
+            processTypeMapper.insert(processType);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(PROCESS_TYPE_CODE_DUPLICATE);
+        }
 
         // 返回
         return processType.getId();
@@ -52,7 +57,11 @@ public class ProcessTypeServiceImpl implements ProcessTypeService {
         validateProcessTypeCodeUnique(updateReqVO.getId(), updateReqVO.getCode());
         // 更新
         ProcessTypeDO updateObj = BeanUtils.toBean(updateReqVO, ProcessTypeDO.class);
-        processTypeMapper.updateById(updateObj);
+        try {
+            processTypeMapper.updateById(updateObj);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(PROCESS_TYPE_CODE_DUPLICATE);
+        }
     }
 
     @Override
@@ -72,7 +81,7 @@ public class ProcessTypeServiceImpl implements ProcessTypeService {
 
 
     private void validateProcessTypeCodeUnique(Long id, String code) {
-        ProcessTypeDO processType = processTypeMapper.selectByCode(code);
+        ProcessTypeDO processType = processTypeMapper.selectByCodeIncludeDeleted(code);
         if (processType == null) {
             return;
         }

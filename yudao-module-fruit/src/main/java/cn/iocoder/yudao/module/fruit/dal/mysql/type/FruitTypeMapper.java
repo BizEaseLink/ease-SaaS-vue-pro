@@ -29,6 +29,11 @@ public interface FruitTypeMapper extends BaseMapperX<FruitTypeDO> {
     }
 
 
+
+    // [D13-A] 含已删除行的编码查询（raw SQL 绕过逻辑删除，租户拦截器自动追加 tenant_id）
+    @org.apache.ibatis.annotations.Select("SELECT * FROM fruit_type WHERE code = #{code} LIMIT 1")
+    FruitTypeDO selectByCodeIncludeDeleted(@org.apache.ibatis.annotations.Param("code") String code);
+
     default FruitTypeDO selectByCode(String code) {
         return selectOne(FruitTypeDO::getCode, code);
     }

@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.fruit.service.supplier;
 
 import cn.hutool.core.collection.CollUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
 import javax.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +39,11 @@ public class SupplierServiceImpl implements SupplierService {
         validateSupplierCodeUnique(null, createReqVO.getCode());
         // 插入
         SupplierDO supplier = BeanUtils.toBean(createReqVO, SupplierDO.class);
-        supplierMapper.insert(supplier);
+        try {
+            supplierMapper.insert(supplier);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(SUPPLIER_CODE_DUPLICATE);
+        }
 
         // 返回
         return supplier.getId();
@@ -52,7 +57,11 @@ public class SupplierServiceImpl implements SupplierService {
         validateSupplierCodeUnique(updateReqVO.getId(), updateReqVO.getCode());
         // 更新
         SupplierDO updateObj = BeanUtils.toBean(updateReqVO, SupplierDO.class);
-        supplierMapper.updateById(updateObj);
+        try {
+            supplierMapper.updateById(updateObj);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(SUPPLIER_CODE_DUPLICATE);
+        }
     }
 
     @Override
@@ -72,7 +81,7 @@ public class SupplierServiceImpl implements SupplierService {
 
 
     private void validateSupplierCodeUnique(Long id, String code) {
-        SupplierDO supplier = supplierMapper.selectByCode(code);
+        SupplierDO supplier = supplierMapper.selectByCodeIncludeDeleted(code);
         if (supplier == null) {
             return;
         }

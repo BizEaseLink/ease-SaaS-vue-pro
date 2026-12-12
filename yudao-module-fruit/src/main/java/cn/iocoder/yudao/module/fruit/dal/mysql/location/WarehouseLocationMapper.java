@@ -30,6 +30,10 @@ public interface WarehouseLocationMapper extends BaseMapperX<WarehouseLocationDO
     }
 
 
+    // [D13-A] 含已删除行的查询（raw SQL 绕过逻辑删除，租户拦截器自动追加 tenant_id）
+    @org.apache.ibatis.annotations.Select("SELECT * FROM fruit_warehouse_location WHERE warehouse_id = #{warehouseId} AND code = #{code} LIMIT 1")
+    WarehouseLocationDO selectByWarehouseIdAndCodeIncludeDeleted(@org.apache.ibatis.annotations.Param("warehouseId") Long warehouseId, @org.apache.ibatis.annotations.Param("code") String code);
+
     default WarehouseLocationDO selectByWarehouseIdAndCode(Long warehouseId, String code) {
         return selectOne(new LambdaQueryWrapperX<WarehouseLocationDO>()
                 .eq(WarehouseLocationDO::getWarehouseId, warehouseId)

@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.fruit.service.location;
 
 import cn.hutool.core.collection.CollUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
 import javax.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,7 +43,11 @@ public class WarehouseLocationServiceImpl implements WarehouseLocationService {
         validateWarehouseLocationCodeUnique(null, createReqVO.getWarehouseId(), createReqVO.getCode());
         // 插入
         WarehouseLocationDO warehouseLocation = BeanUtils.toBean(createReqVO, WarehouseLocationDO.class);
-        warehouseLocationMapper.insert(warehouseLocation);
+        try {
+            warehouseLocationMapper.insert(warehouseLocation);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(WAREHOUSE_LOCATION_CODE_DUPLICATE);
+        }
 
         // 返回
         return warehouseLocation.getId();
@@ -58,7 +63,11 @@ public class WarehouseLocationServiceImpl implements WarehouseLocationService {
         validateWarehouseLocationCodeUnique(updateReqVO.getId(), updateReqVO.getWarehouseId(), updateReqVO.getCode());
         // 更新
         WarehouseLocationDO updateObj = BeanUtils.toBean(updateReqVO, WarehouseLocationDO.class);
-        warehouseLocationMapper.updateById(updateObj);
+        try {
+            warehouseLocationMapper.updateById(updateObj);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(WAREHOUSE_LOCATION_CODE_DUPLICATE);
+        }
     }
 
     @Override
@@ -85,7 +94,7 @@ public class WarehouseLocationServiceImpl implements WarehouseLocationService {
     }
 
     private void validateWarehouseLocationCodeUnique(Long id, Long warehouseId, String code) {
-        WarehouseLocationDO warehouseLocation = warehouseLocationMapper.selectByWarehouseIdAndCode(warehouseId, code);
+        WarehouseLocationDO warehouseLocation = warehouseLocationMapper.selectByWarehouseIdAndCodeIncludeDeleted(warehouseId, code);
         if (warehouseLocation == null) {
             return;
         }

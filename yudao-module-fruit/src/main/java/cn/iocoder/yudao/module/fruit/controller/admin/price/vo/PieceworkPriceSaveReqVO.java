@@ -22,7 +22,9 @@ public class PieceworkPriceSaveReqVO {
     private Long processTypeId;
 
     @Schema(description = "默认单价（元/kg，DECIMAL(12,4)）", requiredMode = Schema.RequiredMode.REQUIRED, example = "287")
-    @NotNull(message = "默认单价（元/kg，DECIMAL(12,4)）不能为空")
+    @NotNull(message = "默认单价不能为空")
+    @DecimalMin(value = "0", message = "默认单价必须大于等于 0")
+    @Digits(integer = 8, fraction = 4, message = "默认单价超出 DECIMAL(12,4) 精度")
     private BigDecimal unitPrice;
 
     @Schema(description = "状态（0开启 1停用）", requiredMode = Schema.RequiredMode.REQUIRED, example = "2")

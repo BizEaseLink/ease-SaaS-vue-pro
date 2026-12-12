@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.fruit.service.customer;
 
 import cn.hutool.core.collection.CollUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
 import javax.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +39,11 @@ public class CustomerServiceImpl implements CustomerService {
         validateCustomerCodeUnique(null, createReqVO.getCode());
         // 插入
         CustomerDO customer = BeanUtils.toBean(createReqVO, CustomerDO.class);
-        customerMapper.insert(customer);
+        try {
+            customerMapper.insert(customer);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(CUSTOMER_CODE_DUPLICATE);
+        }
 
         // 返回
         return customer.getId();
@@ -52,7 +57,11 @@ public class CustomerServiceImpl implements CustomerService {
         validateCustomerCodeUnique(updateReqVO.getId(), updateReqVO.getCode());
         // 更新
         CustomerDO updateObj = BeanUtils.toBean(updateReqVO, CustomerDO.class);
-        customerMapper.updateById(updateObj);
+        try {
+            customerMapper.updateById(updateObj);
+        } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
+            throw exception(CUSTOMER_CODE_DUPLICATE);
+        }
     }
 
     @Override
@@ -72,7 +81,7 @@ public class CustomerServiceImpl implements CustomerService {
 
 
     private void validateCustomerCodeUnique(Long id, String code) {
-        CustomerDO customer = customerMapper.selectByCode(code);
+        CustomerDO customer = customerMapper.selectByCodeIncludeDeleted(code);
         if (customer == null) {
             return;
         }

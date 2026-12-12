@@ -4,6 +4,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import java.util.*;
 import java.math.BigDecimal;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDateTime;
 import org.apache.fesod.sheet.annotation.*;
@@ -29,6 +31,7 @@ public class PieceworkPriceRespVO {
 
     @Schema(description = "默认单价（元/kg，DECIMAL(12,4)）", requiredMode = Schema.RequiredMode.REQUIRED, example = "287")
     @ExcelProperty("默认单价（元/kg，DECIMAL(12,4)）")
+    @JsonSerialize(using = ToStringSerializer.class) // [REVIEW-FIX INV-1] 单价按字符串序列化，禁浮点
     private BigDecimal unitPrice;
 
     @Schema(description = "状态（0开启 1停用）", requiredMode = Schema.RequiredMode.REQUIRED, example = "2")
