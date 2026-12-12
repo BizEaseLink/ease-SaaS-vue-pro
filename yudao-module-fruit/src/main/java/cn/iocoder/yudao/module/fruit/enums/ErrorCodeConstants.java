@@ -69,4 +69,8 @@ public interface ErrorCodeConstants {
     ErrorCode CODE_RULE_TEMPLATE_INVALID = new ErrorCode(1_100_000_028, "编码模板非法（只允许 yyyy/yy/mm/dd/hh 参数与字面量，不含空白）");
     ErrorCode CODE_RULE_GENERATE_MAX_RETRY = new ErrorCode(1_100_000_029, "编码生成连续冲突超过上限（20 次），请检查编码规则配置与已删编码占用");
 
+    // ========== 库存账本 ==========
+    ErrorCode INVENTORY_CHANGE_QTY_INVALID = new ErrorCode(1_100_000_030, "库存变动数量不能为 0");
+    ErrorCode INVENTORY_INSUFFICIENT_STOCK = new ErrorCode(1_100_000_031, "库存不足，无法完成本次变动");
+
 }
