@@ -39,6 +39,9 @@ public class CodeRuleRespVO {
     @Schema(description = "状态（0开启 1停用）", example = "0")
     private Integer status;
 
+    @Schema(description = "备注（规则用途说明）", example = "供应商编码，新增供应商不填 code 自动生成")
+    private String remark;
+
     @Schema(description = "创建时间")
     private LocalDateTime createTime;
 

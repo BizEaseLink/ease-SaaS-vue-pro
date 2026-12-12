@@ -83,3 +83,37 @@ INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `p
 -- SET @topId := (SELECT id FROM system_menu WHERE path = '/fruit' AND type = 1 AND deleted = 0 LIMIT 1);
 -- DELETE FROM `system_menu` WHERE `parent_id` = @topId AND `type` = 2 AND `sort` = 12 AND `creator` = 'backend-dev';
 -- DROP TABLE IF EXISTS `fruit_code_rule`;
+
+-- ------------------------------------------------------------
+-- 补充：remark 备注列（管理页用途说明，前端管理页需求，2026-12-12 追加）
+-- 回滚：ALTER TABLE `fruit_code_rule` DROP COLUMN `remark`;
+-- ------------------------------------------------------------
+ALTER TABLE `fruit_code_rule` ADD COLUMN `remark` VARCHAR(255) NULL DEFAULT NULL COMMENT '备注（规则用途说明）' AFTER `status`;
+
+UPDATE `fruit_code_rule` SET `remark` = '水果品种编码，新增品种不填 code 自动生成' WHERE `biz_type` = 'FRUIT_TYPE';
+UPDATE `fruit_code_rule` SET `remark` = '供应商编码，新增供应商不填 code 自动生成' WHERE `biz_type` = 'SUPPLIER';
+UPDATE `fruit_code_rule` SET `remark` = '客户编码，新增客户不填 code 自动生成' WHERE `biz_type` = 'CUSTOMER';
+UPDATE `fruit_code_rule` SET `remark` = '员工编码，新增员工不填 code 自动生成' WHERE `biz_type` = 'EMPLOYEE';
+UPDATE `fruit_code_rule` SET `remark` = '仓库编码，新增仓库不填 code 自动生成' WHERE `biz_type` = 'WAREHOUSE';
+UPDATE `fruit_code_rule` SET `remark` = '库位编码，新增库位不填 code 自动生成' WHERE `biz_type` = 'WAREHOUSE_LOCATION';
+UPDATE `fruit_code_rule` SET `remark` = '产品编码（成品 SKU），混着做：填 code 沿用已有规则，不填自动生成' WHERE `biz_type` = 'PRODUCT';
+UPDATE `fruit_code_rule` SET `remark` = '产品属性编码，新增属性不填 code 自动生成' WHERE `biz_type` = 'PRODUCT_ATTRIBUTE';
+UPDATE `fruit_code_rule` SET `remark` = '工序编码，新增工序不填 code 自动生成' WHERE `biz_type` = 'PROCESS_TYPE';
+UPDATE `fruit_code_rule` SET `remark` = '结算账户编码，新增账户不填 code 自动生成' WHERE `biz_type` = 'SETTLEMENT_ACCOUNT';
+UPDATE `fruit_code_rule` SET `remark` = '计件默认单价占位规则（表无 code 字段，不接入自动生成）' WHERE `biz_type` = 'PIECEWORK_PRICE';
+UPDATE `fruit_code_rule` SET `remark` = '采购单编号，阶段 2+ 单据创建时后端生成' WHERE `biz_type` = 'PURCHASE_ORDER';
+UPDATE `fruit_code_rule` SET `remark` = '原料验收单编号，阶段 2+ 单据创建时后端生成' WHERE `biz_type` = 'RAW_RECEIPT';
+UPDATE `fruit_code_rule` SET `remark` = '生产批次编号，前缀动态取品种码，阶段 3 接入' WHERE `biz_type` = 'PRODUCTION_BATCH';
+UPDATE `fruit_code_rule` SET `remark` = '生产记录编号，阶段 3 接入' WHERE `biz_type` = 'PRODUCTION_RECORD';
+UPDATE `fruit_code_rule` SET `remark` = '成品入库单编号，阶段 5 接入' WHERE `biz_type` = 'FINISHED_RECEIPT';
+UPDATE `fruit_code_rule` SET `remark` = '工资单编号，阶段 4 接入' WHERE `biz_type` = 'PAYROLL';
+UPDATE `fruit_code_rule` SET `remark` = '销售订单编号，阶段 6 接入' WHERE `biz_type` = 'SALES_ORDER';
+UPDATE `fruit_code_rule` SET `remark` = '发货单编号，阶段 6 接入' WHERE `biz_type` = 'DELIVERY_ORDER';
+UPDATE `fruit_code_rule` SET `remark` = '收款单编号，阶段 6 接入' WHERE `biz_type` = 'CUSTOMER_RECEIPT';
+UPDATE `fruit_code_rule` SET `remark` = '索赔单编号，阶段 6 接入' WHERE `biz_type` = 'CLAIM';
+UPDATE `fruit_code_rule` SET `remark` = '销售折让单编号，阶段 6 接入' WHERE `biz_type` = 'SALES_DISCOUNT';
+UPDATE `fruit_code_rule` SET `remark` = '调拨单编号，阶段 5 接入' WHERE `biz_type` = 'STOCK_TRANSFER';
+UPDATE `fruit_code_rule` SET `remark` = '盘点单编号，阶段 5 接入' WHERE `biz_type` = 'STOCK_ADJUSTMENT';
+UPDATE `fruit_code_rule` SET `remark` = '退货单编号，阶段 6 接入' WHERE `biz_type` = 'SALES_RETURN';
+UPDATE `fruit_code_rule` SET `remark` = '索赔付款单编号，阶段 6 接入' WHERE `biz_type` = 'CLAIM_PAYMENT';
+UPDATE `fruit_code_rule` SET `remark` = '供应商付款单编号，阶段 6 接入' WHERE `biz_type` = 'SUPPLIER_PAYMENT';

@@ -38,5 +38,7 @@ public class CodeRuleDO extends TenantBaseDO {
     private Boolean isSystem;
     /** 状态（0开启 1停用） */
     private Integer status;
+    /** 备注（规则用途说明） */
+    private String remark;
 
 }

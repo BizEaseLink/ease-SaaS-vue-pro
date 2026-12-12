@@ -39,4 +39,8 @@ public class CodeRuleSaveReqVO {
     @NotNull(message = "状态不能为空")
     private Integer status;
 
+    @Schema(description = "备注（规则用途说明）", example = "供应商编码，新增供应商不填 code 自动生成")
+    @Size(max = 255, message = "备注最长 255 字符")
+    private String remark;
+
 }
