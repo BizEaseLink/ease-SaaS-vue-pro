@@ -17,10 +17,15 @@ import org.springframework.validation.annotation.Validated;
 import javax.annotation.Resource;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.*;
@@ -66,6 +71,36 @@ public class CodeRuleServiceImpl implements CodeRuleService {
         rule.setCurrentSn(rule.getCurrentSn() + 1);
         codeRuleMapper.updateById(rule);
         return renderCode(rule, prefixOverride);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public String createCodeUnique(String bizType, Consumer<String> occupancyCheck) {
+        int maxAttempts = 20;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            String code = createCode(bizType);
+            try {
+                occupancyCheck.accept(code); // 冲突（含已删行占用）抛 ServiceException
+                return code;
+            } catch (ServiceException e) {
+                if (!isDuplicateCodeException(e)) {
+                    throw e; // 非占用类错误原样上抛
+                }
+                // 占用 → 顺延取下一个
+            }
+        }
+        throw exception(CODE_RULE_GENERATE_MAX_RETRY);
+    }
+
+    /** 编码占用类错误码集合（D13 预检抛出） */
+    private static final Set<Integer> DUPLICATE_CODE_ERRORS = new HashSet<>(Arrays.asList(
+            TYPE_CODE_DUPLICATE.getCode(), SUPPLIER_CODE_DUPLICATE.getCode(), CUSTOMER_CODE_DUPLICATE.getCode(),
+            EMPLOYEE_CODE_DUPLICATE.getCode(), WAREHOUSE_CODE_DUPLICATE.getCode(), WAREHOUSE_LOCATION_CODE_DUPLICATE.getCode(),
+            PRODUCT_CODE_DUPLICATE.getCode(), PROCESS_TYPE_CODE_DUPLICATE.getCode(), PRODUCT_ATTRIBUTE_CODE_DUPLICATE.getCode(),
+            SETTLEMENT_ACCOUNT_CODE_DUPLICATE.getCode(), PIECEWORK_PRICE_DUPLICATE.getCode(), CODE_RULE_DUPLICATE.getCode()));
+
+    private boolean isDuplicateCodeException(ServiceException e) {
+        return DUPLICATE_CODE_ERRORS.contains(e.getCode());
     }
 
     @Override

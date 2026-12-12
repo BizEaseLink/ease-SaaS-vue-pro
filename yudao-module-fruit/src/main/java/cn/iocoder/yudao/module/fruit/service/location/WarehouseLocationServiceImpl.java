@@ -44,7 +44,8 @@ public class WarehouseLocationServiceImpl implements WarehouseLocationService {
         // 校验编码唯一（同仓库内）
                 // 编码为空时按编码规则自动生成（方案 §6.1）
         if (cn.hutool.core.util.StrUtil.isBlank(createReqVO.getCode())) {
-            createReqVO.setCode(codeRuleService.createCode(cn.iocoder.yudao.module.fruit.enums.coderule.CodeRuleBizTypeEnum.WAREHOUSE_LOCATION.getBizType()));
+            createReqVO.setCode(codeRuleService.createCodeUnique(cn.iocoder.yudao.module.fruit.enums.coderule.CodeRuleBizTypeEnum.WAREHOUSE_LOCATION.getBizType(),
+                    code -> validateWarehouseLocationCodeUnique(null, createReqVO.getWarehouseId(), code)));
         }
         // 校验编码唯一
         validateWarehouseLocationCodeUnique(null, createReqVO.getWarehouseId(), createReqVO.getCode());

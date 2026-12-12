@@ -7,6 +7,7 @@ import cn.iocoder.yudao.module.fruit.dal.dataobject.coderule.CodeRuleDO;
 
 import javax.validation.Valid;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * 编码规则 Service 接口
@@ -31,6 +32,15 @@ public interface CodeRuleService {
      * @return 生成的编码
      */
     String createCode(String bizType, String prefixOverride);
+
+    /**
+     * 生成唯一编码：编码被占用（含已删行 D13 占用）时顺延取下一个，上限 20 次
+     *
+     * @param bizType 业务类型编码
+     * @param occupancyCheck 占用检查（冲突时抛 ServiceException 指定重复类错误码）
+     * @return 生成的未被占用编码
+     */
+    String createCodeUnique(String bizType, java.util.function.Consumer<String> occupancyCheck);
 
     /**
      * 预览下一个编码（不消费序号，供管理页实时预览）

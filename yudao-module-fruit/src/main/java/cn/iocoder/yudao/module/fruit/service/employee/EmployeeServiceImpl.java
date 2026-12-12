@@ -40,7 +40,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         // 校验编码唯一
                 // 编码为空时按编码规则自动生成（方案 §6.1）
         if (cn.hutool.core.util.StrUtil.isBlank(createReqVO.getCode())) {
-            createReqVO.setCode(codeRuleService.createCode(cn.iocoder.yudao.module.fruit.enums.coderule.CodeRuleBizTypeEnum.EMPLOYEE.getBizType()));
+            createReqVO.setCode(codeRuleService.createCodeUnique(cn.iocoder.yudao.module.fruit.enums.coderule.CodeRuleBizTypeEnum.EMPLOYEE.getBizType(),
+                    code -> validateEmployeeCodeUnique(null, code)));
         }
         // 校验编码唯一
         validateEmployeeCodeUnique(null, createReqVO.getCode());

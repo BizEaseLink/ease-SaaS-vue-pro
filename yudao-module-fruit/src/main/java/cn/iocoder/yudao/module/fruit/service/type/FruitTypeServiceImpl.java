@@ -40,7 +40,8 @@ public class FruitTypeServiceImpl implements FruitTypeService {
         // 校验编码唯一
                 // 编码为空时按编码规则自动生成（方案 §6.1）
         if (cn.hutool.core.util.StrUtil.isBlank(createReqVO.getCode())) {
-            createReqVO.setCode(codeRuleService.createCode(cn.iocoder.yudao.module.fruit.enums.coderule.CodeRuleBizTypeEnum.FRUIT_TYPE.getBizType()));
+            createReqVO.setCode(codeRuleService.createCodeUnique(cn.iocoder.yudao.module.fruit.enums.coderule.CodeRuleBizTypeEnum.FRUIT_TYPE.getBizType(),
+                    code -> validateTypeCodeUnique(null, code)));
         }
         // 校验编码唯一
         validateTypeCodeUnique(null, createReqVO.getCode());

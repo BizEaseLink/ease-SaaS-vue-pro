@@ -51,7 +51,8 @@ public class ProductAttributeServiceImpl implements ProductAttributeService {
         // 校验编码唯一
                 // 编码为空时按编码规则自动生成（方案 §6.1）
         if (cn.hutool.core.util.StrUtil.isBlank(createReqVO.getCode())) {
-            createReqVO.setCode(codeRuleService.createCode(cn.iocoder.yudao.module.fruit.enums.coderule.CodeRuleBizTypeEnum.PRODUCT_ATTRIBUTE.getBizType()));
+            createReqVO.setCode(codeRuleService.createCodeUnique(cn.iocoder.yudao.module.fruit.enums.coderule.CodeRuleBizTypeEnum.PRODUCT_ATTRIBUTE.getBizType(),
+                    code -> validateProductAttributeCodeUnique(null, code)));
         }
         // 校验编码唯一
         validateProductAttributeCodeUnique(null, createReqVO.getCode());

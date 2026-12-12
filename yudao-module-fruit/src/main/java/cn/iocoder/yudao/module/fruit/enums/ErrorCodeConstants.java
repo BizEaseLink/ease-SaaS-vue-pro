@@ -67,5 +67,6 @@ public interface ErrorCodeConstants {
     ErrorCode CODE_RULE_DELETE_SYSTEM = new ErrorCode(1_100_000_026, "内置编码规则不能删除");
     ErrorCode CODE_RULE_DUPLICATE = new ErrorCode(1_100_000_027, "该业务类型的编码规则已存在（含已删除记录，暂不可复用）");
     ErrorCode CODE_RULE_TEMPLATE_INVALID = new ErrorCode(1_100_000_028, "编码模板非法（只允许 yyyy/yy/mm/dd/hh 参数与字面量，不含空白）");
+    ErrorCode CODE_RULE_GENERATE_MAX_RETRY = new ErrorCode(1_100_000_029, "编码生成连续冲突超过上限（20 次），请检查编码规则配置与已删编码占用");
 
 }
