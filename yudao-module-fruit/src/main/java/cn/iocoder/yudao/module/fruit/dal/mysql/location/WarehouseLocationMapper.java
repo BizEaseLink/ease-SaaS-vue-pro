@@ -1,0 +1,39 @@
+package cn.iocoder.yudao.module.fruit.dal.mysql.location;
+
+import java.util.*;
+
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.location.WarehouseLocationDO;
+import org.apache.ibatis.annotations.Mapper;
+import cn.iocoder.yudao.module.fruit.controller.admin.location.vo.*;
+
+/**
+ * 库位/冰库分区 Mapper
+ *
+ * @author backend-dev
+ */
+@Mapper
+public interface WarehouseLocationMapper extends BaseMapperX<WarehouseLocationDO> {
+
+    default PageResult<WarehouseLocationDO> selectPage(WarehouseLocationPageReqVO reqVO) {
+        return selectPage(reqVO, new LambdaQueryWrapperX<WarehouseLocationDO>()
+                .eqIfPresent(WarehouseLocationDO::getWarehouseId, reqVO.getWarehouseId())
+                .eqIfPresent(WarehouseLocationDO::getCode, reqVO.getCode())
+                .likeIfPresent(WarehouseLocationDO::getName, reqVO.getName())
+                .eqIfPresent(WarehouseLocationDO::getSort, reqVO.getSort())
+                .eqIfPresent(WarehouseLocationDO::getStatus, reqVO.getStatus())
+                .eqIfPresent(WarehouseLocationDO::getRemark, reqVO.getRemark())
+                .betweenIfPresent(WarehouseLocationDO::getCreateTime, reqVO.getCreateTime())
+                .orderByDesc(WarehouseLocationDO::getId));
+    }
+
+
+    default WarehouseLocationDO selectByWarehouseIdAndCode(Long warehouseId, String code) {
+        return selectOne(new LambdaQueryWrapperX<WarehouseLocationDO>()
+                .eq(WarehouseLocationDO::getWarehouseId, warehouseId)
+                .eq(WarehouseLocationDO::getCode, code));
+    }
+
+}

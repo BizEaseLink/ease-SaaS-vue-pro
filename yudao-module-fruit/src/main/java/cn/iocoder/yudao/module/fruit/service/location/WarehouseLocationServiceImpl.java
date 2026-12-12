@@ -1,0 +1,105 @@
+package cn.iocoder.yudao.module.fruit.service.location;
+
+import cn.hutool.core.collection.CollUtil;
+import org.springframework.stereotype.Service;
+import javax.annotation.Resource;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import cn.iocoder.yudao.module.fruit.controller.admin.location.vo.*;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.location.WarehouseLocationDO;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+
+import cn.iocoder.yudao.module.fruit.dal.mysql.location.WarehouseLocationMapper;
+
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.diffList;
+import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.*;
+
+/**
+ * 库位/冰库分区 Service 实现类
+ *
+ * @author backend-dev
+ */
+@Service
+@Validated
+public class WarehouseLocationServiceImpl implements WarehouseLocationService {
+
+    @Resource
+    private WarehouseLocationMapper warehouseLocationMapper;
+
+    @Override
+    public Long createWarehouseLocation(WarehouseLocationSaveReqVO createReqVO) {
+        // 校验编码唯一（同仓库内）
+        validateWarehouseLocationCodeUnique(null, createReqVO.getWarehouseId(), createReqVO.getCode());
+        // 插入
+        WarehouseLocationDO warehouseLocation = BeanUtils.toBean(createReqVO, WarehouseLocationDO.class);
+        warehouseLocationMapper.insert(warehouseLocation);
+
+        // 返回
+        return warehouseLocation.getId();
+    }
+
+    @Override
+    public void updateWarehouseLocation(WarehouseLocationSaveReqVO updateReqVO) {
+        // 校验存在
+        validateWarehouseLocationExists(updateReqVO.getId());
+        // 校验编码唯一（同仓库内）
+        validateWarehouseLocationCodeUnique(updateReqVO.getId(), updateReqVO.getWarehouseId(), updateReqVO.getCode());
+        // 更新
+        WarehouseLocationDO updateObj = BeanUtils.toBean(updateReqVO, WarehouseLocationDO.class);
+        warehouseLocationMapper.updateById(updateObj);
+    }
+
+    @Override
+    public void deleteWarehouseLocation(Long id) {
+        // 校验存在
+        validateWarehouseLocationExists(id);
+        // 删除
+        warehouseLocationMapper.deleteById(id);
+    }
+
+    @Override
+        public void deleteWarehouseLocationList(List<Long> ids) {
+        // 删除
+        warehouseLocationMapper.deleteByIds(ids);
+        }
+
+
+
+    private void validateWarehouseLocationCodeUnique(Long id, Long warehouseId, String code) {
+        WarehouseLocationDO warehouseLocation = warehouseLocationMapper.selectByWarehouseIdAndCode(warehouseId, code);
+        if (warehouseLocation == null) {
+            return;
+        }
+        if (id == null || !id.equals(warehouseLocation.getId())) {
+            throw exception(WAREHOUSE_LOCATION_CODE_DUPLICATE);
+        }
+    }
+
+    private void validateWarehouseLocationExists(Long id) {
+        if (warehouseLocationMapper.selectById(id) == null) {
+            throw exception(WAREHOUSE_LOCATION_NOT_EXISTS);
+        }
+    }
+
+    @Override
+    public WarehouseLocationDO getWarehouseLocation(Long id) {
+        return warehouseLocationMapper.selectById(id);
+    }
+
+    @Override
+    public PageResult<WarehouseLocationDO> getWarehouseLocationPage(WarehouseLocationPageReqVO pageReqVO) {
+        return warehouseLocationMapper.selectPage(pageReqVO);
+    }
+
+    @Override
+    public List<WarehouseLocationDO> getWarehouseLocationList() {
+        return warehouseLocationMapper.selectList();
+    }
+
+}

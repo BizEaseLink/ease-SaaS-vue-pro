@@ -1,0 +1,39 @@
+package cn.iocoder.yudao.module.fruit.dal.mysql.product;
+
+import java.util.*;
+
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.product.ProductDO;
+import org.apache.ibatis.annotations.Mapper;
+import cn.iocoder.yudao.module.fruit.controller.admin.product.vo.*;
+
+/**
+ * 产品 SKU Mapper
+ *
+ * @author backend-dev
+ */
+@Mapper
+public interface ProductMapper extends BaseMapperX<ProductDO> {
+
+    default PageResult<ProductDO> selectPage(ProductPageReqVO reqVO) {
+        return selectPage(reqVO, new LambdaQueryWrapperX<ProductDO>()
+                .eqIfPresent(ProductDO::getCode, reqVO.getCode())
+                .likeIfPresent(ProductDO::getName, reqVO.getName())
+                .eqIfPresent(ProductDO::getFruitTypeId, reqVO.getFruitTypeId())
+                .eqIfPresent(ProductDO::getAttrValueIds, reqVO.getAttrValueIds())
+                .eqIfPresent(ProductDO::getUnit, reqVO.getUnit())
+                .eqIfPresent(ProductDO::getIsRawMaterial, reqVO.getIsRawMaterial())
+                .eqIfPresent(ProductDO::getStatus, reqVO.getStatus())
+                .eqIfPresent(ProductDO::getRemark, reqVO.getRemark())
+                .betweenIfPresent(ProductDO::getCreateTime, reqVO.getCreateTime())
+                .orderByDesc(ProductDO::getId));
+    }
+
+
+    default ProductDO selectByCode(String code) {
+        return selectOne(ProductDO::getCode, code);
+    }
+
+}

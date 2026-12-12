@@ -1,0 +1,46 @@
+package cn.iocoder.yudao.module.fruit.enums;
+
+import cn.iocoder.yudao.framework.common.exception.ErrorCode;
+
+/**
+ * fruit 模块错误码常量
+ *
+ * fruit 模块，占用 1_100_000_000 + 段；基础资料 001-100，后续域从 101 起递增
+ *
+ * @author backend-dev
+ */
+public interface ErrorCodeConstants {
+
+    // ========== 基础资料 水果品种 1_100_000_0xx ==========
+    ErrorCode TYPE_NOT_EXISTS = new ErrorCode(1_100_000_001, "水果品种不存在");
+    ErrorCode TYPE_CODE_DUPLICATE = new ErrorCode(1_100_000_002, "水果品种编码已存在");
+
+    // ========== 基础资料 供应商 ==========
+    ErrorCode SUPPLIER_NOT_EXISTS = new ErrorCode(1_100_000_003, "供应商不存在");
+    ErrorCode SUPPLIER_CODE_DUPLICATE = new ErrorCode(1_100_000_004, "供应商编码已存在");
+
+    // ========== 基础资料 客户 ==========
+    ErrorCode CUSTOMER_NOT_EXISTS = new ErrorCode(1_100_000_005, "客户不存在");
+    ErrorCode CUSTOMER_CODE_DUPLICATE = new ErrorCode(1_100_000_006, "客户编码已存在");
+
+    // ========== 基础资料 员工档案 ==========
+    ErrorCode EMPLOYEE_NOT_EXISTS = new ErrorCode(1_100_000_007, "员工不存在");
+    ErrorCode EMPLOYEE_CODE_DUPLICATE = new ErrorCode(1_100_000_008, "员工编码已存在");
+
+    // ========== 基础资料 仓库 ==========
+    ErrorCode WAREHOUSE_NOT_EXISTS = new ErrorCode(1_100_000_009, "仓库不存在");
+    ErrorCode WAREHOUSE_CODE_DUPLICATE = new ErrorCode(1_100_000_010, "仓库编码已存在");
+
+    // ========== 基础资料 库位/冰库分区 ==========
+    ErrorCode WAREHOUSE_LOCATION_NOT_EXISTS = new ErrorCode(1_100_000_011, "库位不存在");
+    ErrorCode WAREHOUSE_LOCATION_CODE_DUPLICATE = new ErrorCode(1_100_000_012, "该仓库下库位编码已存在");
+
+    // ========== 基础资料 产品 SKU ==========
+    ErrorCode PRODUCT_NOT_EXISTS = new ErrorCode(1_100_000_013, "产品不存在");
+    ErrorCode PRODUCT_CODE_DUPLICATE = new ErrorCode(1_100_000_014, "产品编码已存在");
+
+    // ========== 基础资料 工序 ==========
+    ErrorCode PROCESS_TYPE_NOT_EXISTS = new ErrorCode(1_100_000_015, "工序不存在");
+    ErrorCode PROCESS_TYPE_CODE_DUPLICATE = new ErrorCode(1_100_000_016, "工序编码已存在");
+
+}

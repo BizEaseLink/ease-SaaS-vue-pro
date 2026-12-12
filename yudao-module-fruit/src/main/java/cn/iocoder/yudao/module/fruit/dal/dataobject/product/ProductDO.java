@@ -1,0 +1,64 @@
+package cn.iocoder.yudao.module.fruit.dal.dataobject.product;
+
+import lombok.*;
+import java.util.*;
+import java.time.LocalDateTime;
+import java.time.LocalDateTime;
+import com.baomidou.mybatisplus.annotation.*;
+import cn.iocoder.yudao.framework.tenant.core.db.TenantBaseDO;
+
+/**
+ * 产品 SKU DO
+ *
+ * @author backend-dev
+ */
+@TableName("fruit_product")
+@KeySequence("fruit_product_seq") // 用于 Oracle、PostgreSQL、Kingbase、DB2、H2 数据库的主键自增。如果是 MySQL 等数据库，可不写。
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class ProductDO extends TenantBaseDO {
+
+    /**
+     * 编号
+     */
+    @TableId
+    private Long id;
+    /**
+     * 产品编码
+     */
+    private String code;
+    /**
+     * 产品名称（实际经营组合）
+     */
+    private String name;
+    /**
+     * 水果品种编号（fruit_type.id）
+     */
+    private Long fruitTypeId;
+    /**
+     * 属性值组合（逗号分隔属性值 id，管理员手工组合）
+     */
+    private String attrValueIds;
+    /**
+     * 计量单位（如 kg）
+     */
+    private String unit;
+    /**
+     * 是否原料 SKU（1是 0否）
+     */
+    private Boolean isRawMaterial;
+    /**
+     * 状态（0开启 1停用）
+     *
+     * 枚举 {@link TODO common_status 对应的类}
+     */
+    private Integer status;
+    /**
+     * 备注
+     */
+    private String remark;
+
+
+}
