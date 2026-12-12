@@ -14,10 +14,13 @@ import java.util.*;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.module.fruit.controller.admin.receipt.vo.*;
 import cn.iocoder.yudao.module.fruit.controller.admin.inventory.vo.InventoryChangeReqVO;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.inventory.InventoryBalanceDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.receipt.RawMaterialReceiptDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.receipt.RawMaterialReceiptItemDO;
+import cn.iocoder.yudao.module.fruit.dal.mysql.inventory.InventoryBalanceMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.receipt.RawMaterialReceiptMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.receipt.RawMaterialReceiptItemMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.batch.ProductionBatchMapper;
@@ -51,7 +54,7 @@ public class RawMaterialReceiptServiceImpl implements RawMaterialReceiptService 
     private static final String BIZ_TYPE_RECEIPT_CANCEL = "RECEIPT_CANCEL";
     /** 流水类型 */
     private static final String TX_TYPE_IN = "IN";
-    private static final String TX_TYPE_OUT = "OUT";
+    private static final String TX_TYPE_ADJUST = "ADJUST";
     /** 来源单据类型 */
     private static final String SOURCE_TYPE_RECEIPT = "RAW_MATERIAL_RECEIPT";
     /** 精度（table-dictionary §0.2） */
@@ -74,6 +77,8 @@ public class RawMaterialReceiptServiceImpl implements RawMaterialReceiptService 
     private WarehouseMapper warehouseMapper;
     @Resource
     private FruitTypeMapper fruitTypeMapper;
+    @Resource
+    private InventoryBalanceMapper inventoryBalanceMapper;
     @Resource
     private InventoryService inventoryService;
 
@@ -186,9 +191,19 @@ public class RawMaterialReceiptServiceImpl implements RawMaterialReceiptService 
             throw exception(RECEIPT_STATUS_INVALID);
         }
         List<RawMaterialReceiptItemDO> items = itemMapper.selectListByReceiptId(id);
-        // 事务：逐明细冲回流水(−) + 余额扣减。change 条件扣减保证冲回后余额≥0（MEDIUM-6）
+        // MEDIUM-6：显式校验批次当前余额 ≥ 该验收单入库量，不足则提示先冲销下游投入，不得直接冲回
+        Long tenantId = TenantContextHolder.getRequiredTenantId();
         for (RawMaterialReceiptItemDO item : items) {
-            inventoryService.change(buildChange(item, receipt, TX_TYPE_OUT, BIZ_TYPE_RECEIPT_CANCEL));
+            InventoryBalanceDO balance = inventoryBalanceMapper.selectByDims(tenantId, item.getProductId(),
+                    receipt.getProductionBatchId(), receipt.getWarehouseId(), 0L);
+            BigDecimal balanceQty = balance == null ? BigDecimal.ZERO : balance.getQuantity();
+            if (balanceQty.compareTo(item.getAcceptedWeight()) < 0) {
+                throw exception(RECEIPT_CANCEL_BALANCE_INSUFFICIENT);
+            }
+        }
+        // 事务：逐明细冲回流水(−) + 余额扣减（ADJUST 可正可负，适合冲销）
+        for (RawMaterialReceiptItemDO item : items) {
+            inventoryService.change(buildChange(item, receipt, TX_TYPE_ADJUST, BIZ_TYPE_RECEIPT_CANCEL));
         }
         receipt.setStatus(STATUS_CANCELLED);
         receiptMapper.updateById(receipt);

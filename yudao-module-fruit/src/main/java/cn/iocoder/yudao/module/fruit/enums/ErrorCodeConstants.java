@@ -86,5 +86,6 @@ public interface ErrorCodeConstants {
     ErrorCode RECEIPT_DEDUCT_INVALID = new ErrorCode(1_100_000_039, "扣减校验失败（扣减不能为负、净重须大于 0、扣减不得等于到货，整批拒收请走独立拒收流程）");
     ErrorCode RECEIPT_MULTI_TYPE = new ErrorCode(1_100_000_040, "一次验收只能一个品种，多品种请拆成多张验收单");
     ErrorCode RECEIPT_DEDUCT_RATE_WEIGHT = new ErrorCode(1_100_000_041, "扣减比例与扣减重量须二选一必填");
+    ErrorCode RECEIPT_CANCEL_BALANCE_INSUFFICIENT = new ErrorCode(1_100_000_042, "反确认失败：批次余额不足，请先冲销下游投入");
 
 }
