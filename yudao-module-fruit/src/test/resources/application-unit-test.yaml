@@ -1,0 +1,33 @@
+spring:
+  main:
+    lazy-initialization: true # 开启懒加载，加快速度
+    banner-mode: off # 单元测试，禁用 Banner
+
+--- #################### 数据库相关配置 ####################
+
+spring:
+  # 数据源配置项（使用 H2 内存数据库，但测试使用 @MockBean，实际不访问 DB）
+  datasource:
+    name: ruoyi-vue-pro
+    url: jdbc:h2:mem:testdb;MODE=MYSQL;DATABASE_TO_UPPER=false;NON_KEYWORDS=value;
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+    druid:
+      async-init: true
+      initial-size: 1
+
+  # Redis 配置（测试不使用 Redis，但框架需要配置）
+  redis:
+    host: 127.0.0.1
+    port: 16379
+    database: 0
+
+mybatis:
+  lazy-initialization: true
+
+--- #################### 芋道相关配置 ####################
+
+yudao:
+  info:
+    base-package: cn.iocoder.yudao.module

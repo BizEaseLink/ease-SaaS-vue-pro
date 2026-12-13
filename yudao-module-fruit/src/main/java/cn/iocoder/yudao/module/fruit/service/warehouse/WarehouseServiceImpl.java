@@ -15,6 +15,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.fruit.dal.mysql.warehouse.WarehouseMapper;
+import cn.iocoder.yudao.module.system.api.dict.DictDataApi;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
@@ -34,6 +35,8 @@ public class WarehouseServiceImpl implements WarehouseService {
     private WarehouseMapper warehouseMapper;
     @Resource
     private cn.iocoder.yudao.module.fruit.service.coderule.CodeRuleService codeRuleService;
+    @Resource
+    private DictDataApi dictDataApi;
 
     @Override
     public Long createWarehouse(WarehouseSaveReqVO createReqVO) {
@@ -130,9 +133,7 @@ public class WarehouseServiceImpl implements WarehouseService {
     }
 
     private void validateWarehouseTypeValid(String type) {
-        if (!"RAW".equals(type) && !"PRODUCT".equals(type)) {
-            throw exception(WAREHOUSE_TYPE_INVALID);
-        }
+        dictDataApi.validateDictDataList("FRUIT_WAREHOUSE_TYPE", Collections.singletonList(type));
     }
 
 }
