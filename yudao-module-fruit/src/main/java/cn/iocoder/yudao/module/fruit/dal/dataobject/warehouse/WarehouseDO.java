@@ -34,6 +34,10 @@ public class WarehouseDO extends TenantBaseDO {
      */
     private String name;
     /**
+     * 仓库类型（RAW=原料库、PRODUCT=产品库，FRUIT_WAREHOUSE_TYPE 字典）
+     */
+    private String type;
+    /**
      * 显示顺序
      */
     private Integer sort;

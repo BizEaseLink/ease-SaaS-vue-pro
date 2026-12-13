@@ -88,4 +88,9 @@ public interface ErrorCodeConstants {
     ErrorCode RECEIPT_DEDUCT_RATE_WEIGHT = new ErrorCode(1_100_000_041, "扣减比例与扣减重量须二选一必填");
     ErrorCode RECEIPT_CANCEL_BALANCE_INSUFFICIENT = new ErrorCode(1_100_000_042, "反确认失败：批次余额不足，请先冲销下游投入");
 
+    // ========== 仓库类型与库位过滤 ==========
+    ErrorCode WAREHOUSE_TYPE_INVALID = new ErrorCode(1_100_000_043, "仓库类型非法（须为 FRUIT_WAREHOUSE_TYPE 字典中的值）");
+    ErrorCode LOCATION_NOT_EXISTS = new ErrorCode(1_100_000_044, "库位不存在");
+    ErrorCode LOCATION_WAREHOUSE_MISMATCH = new ErrorCode(1_100_000_045, "库位不属于所选仓库");
+
 }

@@ -128,8 +128,11 @@ public class WarehouseLocationServiceImpl implements WarehouseLocationService {
     }
 
     @Override
-    public List<WarehouseLocationDO> getWarehouseLocationList() {
-        return warehouseLocationMapper.selectList();
+    public List<WarehouseLocationDO> getWarehouseLocationList(String warehouseType) {
+        if (cn.hutool.core.util.StrUtil.isBlank(warehouseType)) {
+            return warehouseLocationMapper.selectList();
+        }
+        return warehouseLocationMapper.selectListByWarehouseType(warehouseType);
     }
 
 }

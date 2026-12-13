@@ -19,6 +19,9 @@ public class WarehousePageReqVO extends PageParam {
     @Schema(description = "仓库名称（如 成品仓/原料仓）", example = "芋艿")
     private String name;
 
+    @Schema(description = "仓库类型（RAW=原料库、PRODUCT=产品库）", example = "RAW")
+    private String type;
+
     @Schema(description = "显示顺序")
     private Integer sort;
 

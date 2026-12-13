@@ -40,4 +40,13 @@ public interface WarehouseLocationMapper extends BaseMapperX<WarehouseLocationDO
                 .eq(WarehouseLocationDO::getCode, code));
     }
 
+    /**
+     * 按所属仓库类型过滤库位（JOIN fruit_warehouse，租户拦截器自动追加 tenant_id）
+     */
+    @org.apache.ibatis.annotations.Select("SELECT loc.* FROM fruit_warehouse_location loc "
+            + "JOIN fruit_warehouse wh ON loc.warehouse_id = wh.id AND wh.deleted = 0 "
+            + "WHERE loc.deleted = 0 AND wh.type = #{warehouseType} "
+            + "ORDER BY loc.sort ASC, loc.id DESC")
+    List<WarehouseLocationDO> selectListByWarehouseType(@org.apache.ibatis.annotations.Param("warehouseType") String warehouseType);
+
 }

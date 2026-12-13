@@ -21,6 +21,7 @@ public interface WarehouseMapper extends BaseMapperX<WarehouseDO> {
         return selectPage(reqVO, new LambdaQueryWrapperX<WarehouseDO>()
                 .eqIfPresent(WarehouseDO::getCode, reqVO.getCode())
                 .likeIfPresent(WarehouseDO::getName, reqVO.getName())
+                .eqIfPresent(WarehouseDO::getType, reqVO.getType())
                 .eqIfPresent(WarehouseDO::getSort, reqVO.getSort())
                 .eqIfPresent(WarehouseDO::getStatus, reqVO.getStatus())
                 .eqIfPresent(WarehouseDO::getRemark, reqVO.getRemark())

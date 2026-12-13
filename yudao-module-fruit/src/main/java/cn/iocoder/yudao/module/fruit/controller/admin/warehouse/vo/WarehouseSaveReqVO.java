@@ -20,6 +20,10 @@ public class WarehouseSaveReqVO {
     @NotEmpty(message = "仓库名称（如 成品仓/原料仓）不能为空")
     private String name;
 
+    @Schema(description = "仓库类型（RAW=原料库、PRODUCT=产品库）", requiredMode = Schema.RequiredMode.REQUIRED, example = "RAW")
+    @NotEmpty(message = "仓库类型不能为空")
+    private String type;
+
     @Schema(description = "显示顺序", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "显示顺序不能为空")
     private Integer sort;

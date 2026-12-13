@@ -26,6 +26,11 @@ public class WarehouseRespVO {
     @ExcelProperty("仓库名称（如 成品仓/原料仓）")
     private String name;
 
+    @Schema(description = "仓库类型（RAW=原料库、PRODUCT=产品库）", requiredMode = Schema.RequiredMode.REQUIRED, example = "RAW")
+    @ExcelProperty(value = "仓库类型", converter = DictConvert.class)
+    @DictFormat("FRUIT_WAREHOUSE_TYPE")
+    private String type;
+
     @Schema(description = "显示顺序", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("显示顺序")
     private Integer sort;

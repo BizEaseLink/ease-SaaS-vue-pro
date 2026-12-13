@@ -76,6 +76,8 @@ public class RawMaterialReceiptServiceImpl implements RawMaterialReceiptService 
     @Resource
     private WarehouseMapper warehouseMapper;
     @Resource
+    private cn.iocoder.yudao.module.fruit.dal.mysql.location.WarehouseLocationMapper warehouseLocationMapper;
+    @Resource
     private FruitTypeMapper fruitTypeMapper;
     @Resource
     private InventoryBalanceMapper inventoryBalanceMapper;
@@ -94,6 +96,8 @@ public class RawMaterialReceiptServiceImpl implements RawMaterialReceiptService 
         validateBatchExists(createReqVO.getProductionBatchId());
         validateSupplierExists(createReqVO.getSupplierId());
         validateWarehouseExists(createReqVO.getWarehouseId());
+        validateReceiptWarehouseRaw(createReqVO.getWarehouseId());
+        validateLocation(createReqVO.getLocationId(), createReqVO.getWarehouseId());
         List<RawMaterialReceiptItemDO> items = buildItems(createReqVO.getItems());
         recalcAndValidateItems(items);
 
@@ -122,6 +126,8 @@ public class RawMaterialReceiptServiceImpl implements RawMaterialReceiptService 
         validateBatchExists(updateReqVO.getProductionBatchId());
         validateSupplierExists(updateReqVO.getSupplierId());
         validateWarehouseExists(updateReqVO.getWarehouseId());
+        validateReceiptWarehouseRaw(updateReqVO.getWarehouseId());
+        validateLocation(updateReqVO.getLocationId(), updateReqVO.getWarehouseId());
         List<RawMaterialReceiptItemDO> items = buildItems(updateReqVO.getItems());
         recalcAndValidateItems(items);
 
@@ -193,9 +199,10 @@ public class RawMaterialReceiptServiceImpl implements RawMaterialReceiptService 
         List<RawMaterialReceiptItemDO> items = itemMapper.selectListByReceiptId(id);
         // MEDIUM-6：显式校验批次当前余额 ≥ 该验收单入库量，不足则提示先冲销下游投入，不得直接冲回
         Long tenantId = TenantContextHolder.getRequiredTenantId();
+        Long locationId = receipt.getLocationId() == null ? 0L : receipt.getLocationId();
         for (RawMaterialReceiptItemDO item : items) {
             InventoryBalanceDO balance = inventoryBalanceMapper.selectByDims(tenantId, item.getProductId(),
-                    receipt.getProductionBatchId(), receipt.getWarehouseId(), 0L);
+                    receipt.getProductionBatchId(), receipt.getWarehouseId(), locationId);
             BigDecimal balanceQty = balance == null ? BigDecimal.ZERO : balance.getQuantity();
             if (balanceQty.compareTo(item.getAcceptedWeight()) < 0) {
                 throw exception(RECEIPT_CANCEL_BALANCE_INSUFFICIENT);
@@ -217,7 +224,7 @@ public class RawMaterialReceiptServiceImpl implements RawMaterialReceiptService 
         req.setProductId(item.getProductId());
         req.setBatchId(receipt.getProductionBatchId());
         req.setWarehouseId(receipt.getWarehouseId());
-        req.setLocationId(0L);
+        req.setLocationId(receipt.getLocationId() == null ? 0L : receipt.getLocationId());
         req.setQuantity(TX_TYPE_IN.equals(txType) ? item.getAcceptedWeight() : item.getAcceptedWeight().negate());
         req.setSourceType(SOURCE_TYPE_RECEIPT);
         req.setSourceId(receipt.getId());
@@ -328,6 +335,28 @@ public class RawMaterialReceiptServiceImpl implements RawMaterialReceiptService 
     private void validateWarehouseExists(Long warehouseId) {
         if (warehouseMapper.selectById(warehouseId) == null) {
             throw exception(WAREHOUSE_NOT_EXISTS);
+        }
+    }
+
+    /** 原料验收的仓库必须为原料库（RAW） */
+    private void validateReceiptWarehouseRaw(Long warehouseId) {
+        cn.iocoder.yudao.module.fruit.dal.dataobject.warehouse.WarehouseDO warehouse = warehouseMapper.selectById(warehouseId);
+        if (warehouse == null || !"RAW".equals(warehouse.getType())) {
+            throw exception(WAREHOUSE_TYPE_INVALID);
+        }
+    }
+
+    /** 库位校验：0 哨兵放行（无库位），非 0 须存在且属于所选仓库 */
+    private void validateLocation(Long locationId, Long warehouseId) {
+        if (locationId == null || locationId == 0L) {
+            return;
+        }
+        cn.iocoder.yudao.module.fruit.dal.dataobject.location.WarehouseLocationDO location = warehouseLocationMapper.selectById(locationId);
+        if (location == null) {
+            throw exception(LOCATION_NOT_EXISTS);
+        }
+        if (!warehouseId.equals(location.getWarehouseId())) {
+            throw exception(LOCATION_WAREHOUSE_MISMATCH);
         }
     }
 

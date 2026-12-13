@@ -37,6 +37,8 @@ public class WarehouseServiceImpl implements WarehouseService {
 
     @Override
     public Long createWarehouse(WarehouseSaveReqVO createReqVO) {
+        // 校验类型合法
+        validateWarehouseTypeValid(createReqVO.getType());
         // 校验编码唯一
                 // 编码为空时按编码规则自动生成（方案 §6.1）
         if (cn.hutool.core.util.StrUtil.isBlank(createReqVO.getCode())) {
@@ -61,6 +63,8 @@ public class WarehouseServiceImpl implements WarehouseService {
     public void updateWarehouse(WarehouseSaveReqVO updateReqVO) {
         // 校验存在
         validateWarehouseExists(updateReqVO.getId());
+        // 校验类型合法
+        validateWarehouseTypeValid(updateReqVO.getType());
         // 校验编码唯一
         validateWarehouseCodeUnique(updateReqVO.getId(), updateReqVO.getCode());
         // 更新
@@ -115,8 +119,20 @@ public class WarehouseServiceImpl implements WarehouseService {
     }
 
     @Override
-    public List<WarehouseDO> getWarehouseList() {
-        return warehouseMapper.selectList();
+    public List<WarehouseDO> getWarehouseList(String type) {
+        if (cn.hutool.core.util.StrUtil.isBlank(type)) {
+            return warehouseMapper.selectList();
+        }
+        return warehouseMapper.selectList(new cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX<WarehouseDO>()
+                .eq(WarehouseDO::getType, type)
+                .orderByAsc(WarehouseDO::getSort)
+                .orderByDesc(WarehouseDO::getId));
+    }
+
+    private void validateWarehouseTypeValid(String type) {
+        if (!"RAW".equals(type) && !"PRODUCT".equals(type)) {
+            throw exception(WAREHOUSE_TYPE_INVALID);
+        }
     }
 
 }

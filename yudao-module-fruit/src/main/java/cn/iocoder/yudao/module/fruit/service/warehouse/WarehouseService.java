@@ -63,8 +63,9 @@ public interface WarehouseService {
     /**
      * 获得仓库精简列表
      *
+     * @param type 仓库类型（可选过滤，RAW/PRODUCT）
      * @return 仓库列表
      */
-    List<WarehouseDO> getWarehouseList();
+    List<WarehouseDO> getWarehouseList(String type);
 
 }

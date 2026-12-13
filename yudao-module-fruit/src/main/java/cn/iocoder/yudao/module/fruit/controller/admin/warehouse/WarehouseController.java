@@ -92,8 +92,9 @@ public class WarehouseController {
     @GetMapping("/simple-list")
     @Operation(summary = "获得仓库精简列表")
     @PreAuthorize("@ss.hasPermission('fruit:warehouse:query')")
-    public CommonResult<List<WarehouseRespVO>> getSimpleWarehouseList() {
-        List<WarehouseDO> list = warehouseService.getWarehouseList();
+    public CommonResult<List<WarehouseRespVO>> getSimpleWarehouseList(
+            @RequestParam(value = "type", required = false) String type) {
+        List<WarehouseDO> list = warehouseService.getWarehouseList(type);
         return success(BeanUtils.toBean(list, WarehouseRespVO.class));
     }
 

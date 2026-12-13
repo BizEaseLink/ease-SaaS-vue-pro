@@ -30,6 +30,10 @@ public class RawMaterialReceiptSaveReqVO {
     @NotNull(message = "入库仓库编号不能为空")
     private Long warehouseId;
 
+    @Schema(description = "入库库位编号（0=无库位哨兵）", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
+    @NotNull(message = "入库库位编号不能为空")
+    private Long locationId;
+
     @Schema(description = "验收日期", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "验收日期不能为空")
     private LocalDate receiptDate;

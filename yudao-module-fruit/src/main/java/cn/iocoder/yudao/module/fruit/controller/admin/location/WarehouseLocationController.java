@@ -92,8 +92,9 @@ public class WarehouseLocationController {
     @GetMapping("/simple-list")
     @Operation(summary = "获得库位精简列表")
     @PreAuthorize("@ss.hasPermission('fruit:warehouse-location:query')")
-    public CommonResult<List<WarehouseLocationRespVO>> getSimpleWarehouseLocationList() {
-        List<WarehouseLocationDO> list = warehouseLocationService.getWarehouseLocationList();
+    public CommonResult<List<WarehouseLocationRespVO>> getSimpleWarehouseLocationList(
+            @RequestParam(value = "warehouseType", required = false) String warehouseType) {
+        List<WarehouseLocationDO> list = warehouseLocationService.getWarehouseLocationList(warehouseType);
         return success(BeanUtils.toBean(list, WarehouseLocationRespVO.class));
     }
 

@@ -43,6 +43,10 @@ public class RawMaterialReceiptDO extends TenantBaseDO {
      */
     private Long warehouseId;
     /**
+     * 入库库位编号（库存四维之一，0=无库位哨兵；存量 0 保留历史）
+     */
+    private Long locationId;
+    /**
      * 验收日期
      */
     private LocalDate receiptDate;

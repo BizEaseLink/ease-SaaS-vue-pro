@@ -29,6 +29,9 @@ public class RawMaterialReceiptRespVO {
     @Schema(description = "入库仓库编号", example = "2048")
     private Long warehouseId;
 
+    @Schema(description = "入库库位编号（0=无库位哨兵）", example = "0")
+    private Long locationId;
+
     @Schema(description = "验收日期")
     private LocalDate receiptDate;
 

@@ -63,8 +63,9 @@ public interface WarehouseLocationService {
     /**
      * 获得库位精简列表
      *
+     * @param warehouseType 仓库类型过滤（可选，RAW/PRODUCT；JOIN 仓库表按类型过滤）
      * @return 库位列表
      */
-    List<WarehouseLocationDO> getWarehouseLocationList();
+    List<WarehouseLocationDO> getWarehouseLocationList(String warehouseType);
 
 }
