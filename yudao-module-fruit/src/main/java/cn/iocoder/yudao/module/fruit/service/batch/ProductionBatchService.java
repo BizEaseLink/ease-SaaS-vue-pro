@@ -58,4 +58,34 @@ public interface ProductionBatchService {
      */
     PageResult<ProductionBatchDO> getBatchPage(ProductionBatchPageReqVO pageReqVO);
 
+    /**
+     * 推荐批次：2 自然日推荐，按品种 batch_interval_days 判断 canReuse（INV-12）
+     *
+     * @param fruitTypeId 品种编号
+     * @return 推荐结果（推荐批次 + 可选批次 + 间隔天数）
+     */
+    ProductionBatchRecommendRespVO recommendBatch(@Valid Long fruitTypeId);
+
+    /**
+     * 关闭批次：不强制余额=0；算初加工去皮损耗（D18）
+     *
+     * @param reqVO 关闭请求
+     */
+    void closeBatch(@Valid ProductionBatchCloseReqVO reqVO);
+
+    /**
+     * 重开批次：权限控制 + 记录原因
+     *
+     * @param reqVO 重开请求
+     */
+    void reopenBatch(@Valid ProductionBatchReopenReqVO reqVO);
+
+    /**
+     * 批次统计：累计 1/2/3 与两种损耗（D18）
+     *
+     * @param batchId 批次编号
+     * @return 统计结果
+     */
+    ProductionBatchStatisticsRespVO getBatchStatistics(@Valid Long batchId);
+
 }

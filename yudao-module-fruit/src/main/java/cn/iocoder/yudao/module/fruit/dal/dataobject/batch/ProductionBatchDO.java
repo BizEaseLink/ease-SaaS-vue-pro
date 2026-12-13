@@ -50,6 +50,10 @@ public class ProductionBatchDO extends TenantBaseDO {
      */
     private String closeReason;
     /**
+     * 重开原因（reopen 时记录，阶段 3 接入）
+     */
+    private String reopenReason;
+    /**
      * 备注
      */
     private String remark;

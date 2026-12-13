@@ -81,4 +81,36 @@ public class ProductionBatchController {
         return success(BeanUtils.toBean(pageResult, ProductionBatchRespVO.class));
     }
 
+    @GetMapping("/recommend")
+    @Operation(summary = "推荐批次（2 自然日推荐，INV-12）")
+    @Parameter(name = "fruitTypeId", description = "品种编号", required = true)
+    @PreAuthorize("@ss.hasPermission('fruit:production-batch:query')")
+    public CommonResult<ProductionBatchRecommendRespVO> recommendBatch(@RequestParam("fruitTypeId") Long fruitTypeId) {
+        return success(batchService.recommendBatch(fruitTypeId));
+    }
+
+    @PostMapping("/close")
+    @Operation(summary = "关闭生产批次")
+    @PreAuthorize("@ss.hasPermission('fruit:production-batch:update')")
+    public CommonResult<Boolean> closeBatch(@Valid @RequestBody ProductionBatchCloseReqVO reqVO) {
+        batchService.closeBatch(reqVO);
+        return success(true);
+    }
+
+    @PostMapping("/reopen")
+    @Operation(summary = "重开生产批次")
+    @PreAuthorize("@ss.hasPermission('fruit:production-batch:update')")
+    public CommonResult<Boolean> reopenBatch(@Valid @RequestBody ProductionBatchReopenReqVO reqVO) {
+        batchService.reopenBatch(reqVO);
+        return success(true);
+    }
+
+    @GetMapping("/statistics")
+    @Operation(summary = "批次统计（累计量与损耗，D18）")
+    @Parameter(name = "batchId", description = "批次编号", required = true)
+    @PreAuthorize("@ss.hasPermission('fruit:production-batch:query')")
+    public CommonResult<ProductionBatchStatisticsRespVO> getBatchStatistics(@RequestParam("batchId") Long batchId) {
+        return success(batchService.getBatchStatistics(batchId));
+    }
+
 }

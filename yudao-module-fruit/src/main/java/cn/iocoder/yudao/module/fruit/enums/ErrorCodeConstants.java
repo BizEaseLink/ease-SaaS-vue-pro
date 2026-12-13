@@ -93,4 +93,9 @@ public interface ErrorCodeConstants {
     ErrorCode LOCATION_NOT_EXISTS = new ErrorCode(1_100_000_044, "库位不存在");
     ErrorCode LOCATION_WAREHOUSE_MISMATCH = new ErrorCode(1_100_000_045, "库位不属于所选仓库");
 
+    // ========== 批次管理增强（阶段 3） ==========
+    ErrorCode BATCH_ALREADY_CLOSED = new ErrorCode(1_100_000_046, "批次已关闭，无法重复关闭");
+    ErrorCode BATCH_ALREADY_OPEN = new ErrorCode(1_100_000_047, "批次未关闭，无需重开");
+    ErrorCode BATCH_HAS_DRAFT_PRODUCTION = new ErrorCode(1_100_000_048, "批次存在未完成（DRAFT）生产单，不可关闭");
+
 }

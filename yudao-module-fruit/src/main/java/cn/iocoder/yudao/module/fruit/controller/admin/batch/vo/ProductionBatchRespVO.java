@@ -31,6 +31,9 @@ public class ProductionBatchRespVO {
     @Schema(description = "关闭原因")
     private String closeReason;
 
+    @Schema(description = "重开原因")
+    private String reopenReason;
+
     @Schema(description = "备注", example = "随便")
     private String remark;
 
