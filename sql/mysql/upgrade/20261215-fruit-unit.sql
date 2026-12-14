@@ -43,6 +43,7 @@ VALUES (8, '筐', 'basket', 'FRUIT_UNIT', 0, 'info', '', '计数单位；不可�
 -- =============================================================
 UPDATE `fruit_product` SET `unit` = 'ton' WHERE `unit` = '吨';
 UPDATE `fruit_product` SET `unit` = 'kg' WHERE `unit` = '公斤' OR `unit` = '千克';
+UPDATE `fruit_product` SET `unit` = 'jin' WHERE `unit` = '斤';
 UPDATE `fruit_product` SET `unit` = 'box_12_5' WHERE `unit` = '箱' OR `unit` = 'box';
 UPDATE `fruit_product` SET `unit` = 'bag_20' WHERE `unit` = '袋' OR `unit` = 'bag';
 UPDATE `fruit_product` SET `unit` = 'kg' WHERE `unit` IS NULL OR `unit` = '' OR `unit` NOT IN ('kg', 'jin', 'ton', 'box_12_5', 'box_10', 'bag_20', 'piece', 'basket');

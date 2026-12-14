@@ -59,6 +59,19 @@ public class UnitConvertUtilTest {
     }
 
     @Test
+    public void testToKg_negativeQty() {
+        // 负数换算：符号保持、精度精确（负扣减场景口径）
+        assertEquals(0, new BigDecimal("-50").compareTo(UnitConvertUtil.toKg(new BigDecimal("-100"), "jin")));
+        assertEquals(0, new BigDecimal("-125").compareTo(UnitConvertUtil.toKg(new BigDecimal("-10"), "box_12_5")));
+    }
+
+    @Test
+    public void testFromKg_negative() {
+        // 负数反换算：fromKg 3 位 HALF_UP，符号保持
+        assertEquals(0, new BigDecimal("-100").compareTo(UnitConvertUtil.fromKg(new BigDecimal("-50"), "jin")));
+    }
+
+    @Test
     public void testIsConvertible() {
         assertEquals(true, UnitConvertUtil.isConvertible("kg"));
         assertEquals(true, UnitConvertUtil.isConvertible("box_12_5"));

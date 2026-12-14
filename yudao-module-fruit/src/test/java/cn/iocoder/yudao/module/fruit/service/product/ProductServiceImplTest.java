@@ -115,7 +115,7 @@ public class ProductServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testValidateProductCategories_finishedNotAllowed() {
-        // 场景：产品分类为 FINISHED，允许集合仅 RAW，抛 PRODUCT_CATEGORY_NOT_RAW
+        // 场景：产品分类为 FINISHED，允许集合仅 RAW，抛 PRODUCT_CATEGORY_NOT_ALLOWED
         ProductDO product = buildProduct("FINISHED");
         Set<String> allowed = new HashSet<>(Collections.singletonList("RAW"));
         when(productMapper.selectByIds(any())).thenReturn(Collections.singletonList(product));
@@ -158,7 +158,7 @@ public class ProductServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testValidateProductCategories_otherNotAllowed() {
-        // 场景：产品分类为 OTHER（其他），业务单据允许集合不含 OTHER，抛 PRODUCT_CATEGORY_NOT_RAW
+        // 场景：产品分类为 OTHER（其他），业务单据允许集合不含 OTHER，抛 PRODUCT_CATEGORY_NOT_ALLOWED
         ProductDO product = buildProduct("OTHER");
         Set<String> allowed = new HashSet<>(Collections.singletonList("RAW"));
         when(productMapper.selectByIds(any())).thenReturn(Collections.singletonList(product));
