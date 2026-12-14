@@ -7,6 +7,7 @@ import cn.iocoder.yudao.module.fruit.dal.dataobject.location.WarehouseLocationDO
 import cn.iocoder.yudao.module.fruit.dal.dataobject.receipt.RawMaterialReceiptDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.receipt.RawMaterialReceiptItemDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.warehouse.WarehouseDO;
+import cn.iocoder.yudao.module.fruit.dal.mysql.inventory.InventoryTransactionMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.location.WarehouseLocationMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.receipt.RawMaterialReceiptItemMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.receipt.RawMaterialReceiptMapper;
@@ -66,6 +67,8 @@ public class RawMaterialReceiptServiceImplTest extends BaseDbUnitTest {
     private FruitTypeMapper fruitTypeMapper;
     @MockBean
     private InventoryService inventoryService;
+    @MockBean
+    private InventoryTransactionMapper inventoryTransactionMapper;
 
     private RawMaterialReceiptSaveReqVO buildValidReqVO(Long warehouseId, Long locationId) {
         RawMaterialReceiptSaveReqVO reqVO = new RawMaterialReceiptSaveReqVO();
@@ -269,6 +272,82 @@ public class RawMaterialReceiptServiceImplTest extends BaseDbUnitTest {
         RawMaterialReceiptSaveReqVO reqVO = buildValidReqVO(100L, 0L);
 
         assertServiceException(() -> receiptService.createReceipt(reqVO), UNIT_NOT_CONVERTIBLE);
+    }
+
+    // ==================== confirm/cancel（BE-3.2 调整：writeTransaction + 未投入量校验） ====================
+
+    @Test
+    public void testConfirmReceipt_usesWriteTransaction() {
+        // 场景：确认验收单，写入库流水走 writeTransaction（只写流水不写余额，D18）
+        RawMaterialReceiptDO receipt = buildConfirmedReceipt("DRAFT");
+        when(receiptMapper.selectById(eq(receipt.getId()))).thenReturn(receipt);
+        RawMaterialReceiptItemDO item = buildItem(receipt);
+        when(itemMapper.selectListByReceiptId(receipt.getId())).thenReturn(Collections.singletonList(item));
+
+        receiptService.confirmReceipt(receipt.getId());
+
+        verify(inventoryService).writeTransaction(any());
+        verify(inventoryService, never()).change(any());
+    }
+
+    @Test
+    public void testCancelReceipt_uninvestedInsufficient_rejected() {
+        // 场景：反确认，未投入量（累计入库−累计投入）< 入库量，拒绝（RECEIPT_CANCEL_BALANCE_INSUFFICIENT）
+        RawMaterialReceiptDO receipt = buildConfirmedReceipt("CONFIRMED");
+        when(receiptMapper.selectById(eq(receipt.getId()))).thenReturn(receipt);
+        RawMaterialReceiptItemDO item = buildItem(receipt);
+        when(itemMapper.selectListByReceiptId(receipt.getId())).thenReturn(Collections.singletonList(item));
+        // 累计入库(1)=10，累计投入(2)=8，未投入量=2 < 入库量 9.000 → 拒绝
+        when(inventoryTransactionMapper.sumQuantityByBatch(eq(receipt.getProductionBatchId()), eq("IN"), eq("RECEIPT")))
+                .thenReturn(new BigDecimal("10.000"));
+        when(inventoryTransactionMapper.sumQuantityByBatch(eq(receipt.getProductionBatchId()), eq("OUT"), eq("PRODUCTION_INPUT")))
+                .thenReturn(new BigDecimal("-8.000"));
+
+        assertServiceException(() -> receiptService.cancelReceipt(receipt.getId()),
+                RECEIPT_CANCEL_BALANCE_INSUFFICIENT);
+        verify(inventoryService, never()).writeTransaction(any());
+    }
+
+    @Test
+    public void testCancelReceipt_uninvestedSufficient_usesWriteTransaction() {
+        // 场景：未投入量充足，反确认冲回走 writeTransaction（只写流水不写余额）
+        RawMaterialReceiptDO receipt = buildConfirmedReceipt("CONFIRMED");
+        when(receiptMapper.selectById(eq(receipt.getId()))).thenReturn(receipt);
+        RawMaterialReceiptItemDO item = buildItem(receipt);
+        when(itemMapper.selectListByReceiptId(receipt.getId())).thenReturn(Collections.singletonList(item));
+        // 累计入库(1)=100，累计投入(2)=10，未投入量=90 ≥ 入库量 9.000 → 放行
+        when(inventoryTransactionMapper.sumQuantityByBatch(eq(receipt.getProductionBatchId()), eq("IN"), eq("RECEIPT")))
+                .thenReturn(new BigDecimal("100.000"));
+        when(inventoryTransactionMapper.sumQuantityByBatch(eq(receipt.getProductionBatchId()), eq("OUT"), eq("PRODUCTION_INPUT")))
+                .thenReturn(new BigDecimal("-10.000"));
+
+        receiptService.cancelReceipt(receipt.getId());
+
+        verify(inventoryService).writeTransaction(any());
+        verify(inventoryService, never()).change(any());
+    }
+
+    private RawMaterialReceiptDO buildConfirmedReceipt(String status) {
+        RawMaterialReceiptDO receipt = new RawMaterialReceiptDO();
+        receipt.setId(randomLongId());
+        receipt.setReceiptNo("TEST-RECEIPT-001");
+        receipt.setProductionBatchId(randomLongId());
+        receipt.setWarehouseId(100L);
+        receipt.setLocationId(0L);
+        receipt.setStatus(status);
+        return receipt;
+    }
+
+    private RawMaterialReceiptItemDO buildItem(RawMaterialReceiptDO receipt) {
+        RawMaterialReceiptItemDO item = new RawMaterialReceiptItemDO();
+        item.setId(randomLongId());
+        item.setFruitTypeId(randomLongId());
+        item.setProductId(randomLongId());
+        item.setSupplierWeight(new BigDecimal("10.000"));
+        item.setDeductionWeight(new BigDecimal("1.000"));
+        item.setAcceptedWeight(new BigDecimal("9.000"));
+        item.setUnitPrice(new BigDecimal("10.00"));
+        return item;
     }
 
 }

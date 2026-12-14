@@ -20,7 +20,7 @@ import cn.iocoder.yudao.module.fruit.controller.admin.inventory.vo.InventoryChan
 import cn.iocoder.yudao.module.fruit.dal.dataobject.inventory.InventoryBalanceDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.receipt.RawMaterialReceiptDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.receipt.RawMaterialReceiptItemDO;
-import cn.iocoder.yudao.module.fruit.dal.mysql.inventory.InventoryBalanceMapper;
+import cn.iocoder.yudao.module.fruit.dal.mysql.inventory.InventoryTransactionMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.receipt.RawMaterialReceiptMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.receipt.RawMaterialReceiptItemMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.batch.ProductionBatchMapper;
@@ -54,8 +54,10 @@ public class RawMaterialReceiptServiceImpl implements RawMaterialReceiptService 
     /** 业务类型 */
     private static final String BIZ_TYPE_RECEIPT = "RECEIPT";
     private static final String BIZ_TYPE_RECEIPT_CANCEL = "RECEIPT_CANCEL";
+    private static final String BIZ_TYPE_PRODUCTION_INPUT = "PRODUCTION_INPUT";
     /** 流水类型 */
     private static final String TX_TYPE_IN = "IN";
+    private static final String TX_TYPE_OUT = "OUT";
     private static final String TX_TYPE_ADJUST = "ADJUST";
     /** 来源单据类型 */
     private static final String SOURCE_TYPE_RECEIPT = "RAW_MATERIAL_RECEIPT";
@@ -82,7 +84,7 @@ public class RawMaterialReceiptServiceImpl implements RawMaterialReceiptService 
     @Resource
     private FruitTypeMapper fruitTypeMapper;
     @Resource
-    private InventoryBalanceMapper inventoryBalanceMapper;
+    private InventoryTransactionMapper inventoryTransactionMapper;
     @Resource
     private InventoryService inventoryService;
 
@@ -187,7 +189,7 @@ public class RawMaterialReceiptServiceImpl implements RawMaterialReceiptService 
         receiptMapper.updateById(receipt);
         for (RawMaterialReceiptItemDO item : items) {
             itemMapper.updateById(item);
-            inventoryService.change(buildChange(item, receipt, TX_TYPE_IN, BIZ_TYPE_RECEIPT));
+            inventoryService.writeTransaction(buildChange(item, receipt, TX_TYPE_IN, BIZ_TYPE_RECEIPT));
         }
     }
 
@@ -199,20 +201,22 @@ public class RawMaterialReceiptServiceImpl implements RawMaterialReceiptService 
             throw exception(RECEIPT_STATUS_INVALID);
         }
         List<RawMaterialReceiptItemDO> items = itemMapper.selectListByReceiptId(id);
-        // MEDIUM-6：显式校验批次当前余额 ≥ 该验收单入库量，不足则提示先冲销下游投入，不得直接冲回
-        Long tenantId = TenantContextHolder.getRequiredTenantId();
-        Long locationId = receipt.getLocationId() == null ? 0L : receipt.getLocationId();
+        // 校验未投入量 ≥ 该验收单入库量（原料无余额，未投入量=累计入库(1)−累计投入(2)），不足则提示先冲销下游投入
         for (RawMaterialReceiptItemDO item : items) {
-            InventoryBalanceDO balance = inventoryBalanceMapper.selectByDims(tenantId, item.getProductId(),
-                    receipt.getProductionBatchId(), receipt.getWarehouseId(), locationId);
-            BigDecimal balanceQty = balance == null ? BigDecimal.ZERO : balance.getQuantity();
-            if (balanceQty.compareTo(item.getAcceptedWeight()) < 0) {
+            Long batchId = receipt.getProductionBatchId();
+            BigDecimal totalInput = inventoryTransactionMapper.sumQuantityByBatch(batchId, TX_TYPE_IN, BIZ_TYPE_RECEIPT);
+            BigDecimal totalPeeled = inventoryTransactionMapper.sumQuantityByBatch(batchId, TX_TYPE_OUT, BIZ_TYPE_PRODUCTION_INPUT);
+            if (totalPeeled == null) {
+                totalPeeled = BigDecimal.ZERO;
+            }
+            BigDecimal uninvested = totalInput.subtract(totalPeeled.abs());
+            if (uninvested.compareTo(item.getAcceptedWeight()) < 0) {
                 throw exception(RECEIPT_CANCEL_BALANCE_INSUFFICIENT);
             }
         }
-        // 事务：逐明细冲回流水(−) + 余额扣减（ADJUST 可正可负，适合冲销）
+        // 事务：逐明细冲回流水（ADJUST 可正可负，适合冲销；只写流水不写余额）
         for (RawMaterialReceiptItemDO item : items) {
-            inventoryService.change(buildChange(item, receipt, TX_TYPE_ADJUST, BIZ_TYPE_RECEIPT_CANCEL));
+            inventoryService.writeTransaction(buildChange(item, receipt, TX_TYPE_ADJUST, BIZ_TYPE_RECEIPT_CANCEL));
         }
         receipt.setStatus(STATUS_CANCELLED);
         receiptMapper.updateById(receipt);

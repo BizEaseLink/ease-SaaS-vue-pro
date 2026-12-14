@@ -87,7 +87,7 @@ public class ProductionBatchServiceImplTest extends BaseDbUnitTest {
         ProductionBatchDO old = buildBatch(fruitTypeId, LocalDate.now().minusDays(5), "OPEN");
         when(batchMapper.selectList(any())).thenReturn(Arrays.asList(reusable, old));
 
-        ProductionBatchRecommendRespVO result = batchService.recommendBatch(fruitTypeId);
+        ProductionBatchRecommendRespVO result = batchService.recommendBatch(fruitTypeId, null);
 
         assertEquals(2, result.getBatchIntervalDays());
         assertNotNull(result.getRecommendedBatch());
@@ -106,7 +106,7 @@ public class ProductionBatchServiceImplTest extends BaseDbUnitTest {
         ProductionBatchDO old = buildBatch(fruitTypeId, LocalDate.now().minusDays(5), "OPEN");
         when(batchMapper.selectList(any())).thenReturn(Collections.singletonList(old));
 
-        ProductionBatchRecommendRespVO result = batchService.recommendBatch(fruitTypeId);
+        ProductionBatchRecommendRespVO result = batchService.recommendBatch(fruitTypeId, null);
 
         assertNull(result.getRecommendedBatch());
         assertEquals(1, result.getAlternativeBatches().size());
@@ -119,7 +119,7 @@ public class ProductionBatchServiceImplTest extends BaseDbUnitTest {
         when(fruitTypeMapper.selectById(eq(fruitTypeId))).thenReturn(buildFruitType(2));
         when(batchMapper.selectList(any())).thenReturn(new ArrayList<>());
 
-        ProductionBatchRecommendRespVO result = batchService.recommendBatch(fruitTypeId);
+        ProductionBatchRecommendRespVO result = batchService.recommendBatch(fruitTypeId, null);
 
         assertNull(result.getRecommendedBatch());
         assertTrue(result.getAlternativeBatches().isEmpty());
@@ -134,7 +134,7 @@ public class ProductionBatchServiceImplTest extends BaseDbUnitTest {
         ProductionBatchDO future = buildBatch(fruitTypeId, LocalDate.now().plusDays(3), "OPEN");
         when(batchMapper.selectList(any())).thenReturn(Collections.singletonList(future));
 
-        ProductionBatchRecommendRespVO result = batchService.recommendBatch(fruitTypeId);
+        ProductionBatchRecommendRespVO result = batchService.recommendBatch(fruitTypeId, null);
 
         assertNull(result.getRecommendedBatch());
         assertEquals(1, result.getAlternativeBatches().size());
@@ -152,7 +152,7 @@ public class ProductionBatchServiceImplTest extends BaseDbUnitTest {
         batch.setStartDate(LocalDate.now());
         when(batchMapper.selectList(any())).thenReturn(Collections.singletonList(batch));
 
-        ProductionBatchRecommendRespVO result = batchService.recommendBatch(fruitTypeId);
+        ProductionBatchRecommendRespVO result = batchService.recommendBatch(fruitTypeId, null);
 
         assertNotNull(result.getRecommendedBatch());
         assertEquals(batch.getId(), result.getRecommendedBatch().getId());
@@ -167,7 +167,7 @@ public class ProductionBatchServiceImplTest extends BaseDbUnitTest {
         ProductionBatchDO reusable = buildBatch(fruitTypeId, LocalDate.now(), "OPEN");
         when(batchMapper.selectList(any())).thenReturn(Collections.singletonList(reusable));
 
-        ProductionBatchRecommendRespVO result = batchService.recommendBatch(fruitTypeId);
+        ProductionBatchRecommendRespVO result = batchService.recommendBatch(fruitTypeId, null);
 
         assertEquals(2, result.getBatchIntervalDays());
         assertNotNull(result.getRecommendedBatch());

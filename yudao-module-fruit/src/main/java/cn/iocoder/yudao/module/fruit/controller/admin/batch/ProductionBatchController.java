@@ -84,9 +84,12 @@ public class ProductionBatchController {
     @GetMapping("/recommend")
     @Operation(summary = "推荐批次（2 自然日推荐，INV-12）")
     @Parameter(name = "fruitTypeId", description = "品种编号", required = true)
+    @Parameter(name = "productionDate", description = "基准日（计划生产日期，可空，空则取当天）")
     @PreAuthorize("@ss.hasPermission('fruit:production-batch:query')")
-    public CommonResult<ProductionBatchRecommendRespVO> recommendBatch(@RequestParam("fruitTypeId") Long fruitTypeId) {
-        return success(batchService.recommendBatch(fruitTypeId));
+    public CommonResult<ProductionBatchRecommendRespVO> recommendBatch(
+            @RequestParam("fruitTypeId") Long fruitTypeId,
+            @RequestParam(value = "productionDate", required = false) java.time.LocalDate productionDate) {
+        return success(batchService.recommendBatch(fruitTypeId, productionDate));
     }
 
     @PostMapping("/close")

@@ -33,6 +33,18 @@ public class ProductionRecordDO extends TenantBaseDO {
      */
     private Long productionBatchId;
     /**
+     * 品种编号
+     */
+    private Long fruitTypeId;
+    /**
+     * 员工编号
+     */
+    private Long employeeId;
+    /**
+     * 去皮去心计件数量（INV-14 PEEL_CORE 工序）
+     */
+    private java.math.BigDecimal pieceworkQuantity;
+    /**
      * 生产日期
      */
     private LocalDate productionDate;

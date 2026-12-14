@@ -153,7 +153,9 @@ public class ProductionBatchServiceImpl implements ProductionBatchService {
     // ==================== 推荐/关闭/重开/统计（阶段 3） ====================
 
     @Override
-    public ProductionBatchRecommendRespVO recommendBatch(Long fruitTypeId) {
+    public ProductionBatchRecommendRespVO recommendBatch(Long fruitTypeId, LocalDate productionDate) {
+        // 基准日：传入的计划生产日期，空则取当天（契约对齐，支持按指定日期预览推荐）
+        LocalDate today = productionDate != null ? productionDate : LocalDate.now();
         // 校验品种存在，取批次间隔天数（D17 / INV-12）；null 防御默认 2 天
         FruitTypeDO fruitType = validateFruitTypeExists(fruitTypeId);
         Integer intervalDays = fruitType.getBatchIntervalDays();
@@ -171,19 +173,24 @@ public class ProductionBatchServiceImpl implements ProductionBatchService {
         respVO.setBatchIntervalDays(intervalDays);
 
         // 计算 dayGap 判断 canReuse（INV-12：dayGap ∈ [0, interval]）
-        LocalDate today = LocalDate.now();
         ProductionBatchDO recommended = null;
+        Long recommendedDayGap = null;
         for (ProductionBatchDO batch : openBatches) {
             LocalDate batchDate = batch.getLastProductionDate() != null
                     ? batch.getLastProductionDate() : batch.getStartDate();
             long dayGap = ChronoUnit.DAYS.between(batchDate, today);
             if (dayGap >= 0 && dayGap <= intervalDays) {
                 recommended = batch;
+                recommendedDayGap = dayGap;
                 break;
             }
         }
         if (recommended != null) {
             respVO.setRecommendedBatch(BeanUtils.toBean(recommended, ProductionBatchRespVO.class));
+            respVO.setDayGap(recommendedDayGap);
+            respVO.setCanReuse(true);
+        } else {
+            respVO.setCanReuse(false);
         }
         // alternativeBatches：除推荐批次外的其他 OPEN 批次（INV-12 允许多批次并存）
         List<ProductionBatchRespVO> alternatives = new ArrayList<>();
@@ -270,6 +277,14 @@ public class ProductionBatchServiceImpl implements ProductionBatchService {
         respVO.setProcessingLoss(BigDecimal.ZERO);
 
         return respVO;
+    }
+
+    @Override
+    public void updateLastProductionDate(Long batchId, LocalDate productionDate) {
+        ProductionBatchDO updateObj = new ProductionBatchDO();
+        updateObj.setId(batchId);
+        updateObj.setLastProductionDate(productionDate);
+        batchMapper.updateById(updateObj);
     }
 
 }

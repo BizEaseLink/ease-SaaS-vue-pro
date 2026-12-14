@@ -41,4 +41,18 @@ public interface ProductMapper extends BaseMapperX<ProductDO> {
         return selectOne(ProductDO::getCode, code);
     }
 
+    /**
+     * 按品种取原料（RAW）产品（生产投入流水挂产品用，INV-14/24）
+     *
+     * @param fruitTypeId 品种编号
+     * @return 原料产品，无则 null
+     */
+    default ProductDO selectRawByFruitType(Long fruitTypeId) {
+        return selectOne(new LambdaQueryWrapperX<ProductDO>()
+                .eq(ProductDO::getFruitTypeId, fruitTypeId)
+                .eq(ProductDO::getCategory, "RAW")
+                .eq(ProductDO::getStatus, 0)
+                .last("LIMIT 1"));
+    }
+
 }

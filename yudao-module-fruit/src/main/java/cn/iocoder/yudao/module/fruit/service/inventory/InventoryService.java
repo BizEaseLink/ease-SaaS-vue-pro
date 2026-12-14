@@ -23,6 +23,13 @@ public interface InventoryService {
     InventoryBalanceDO change(InventoryChangeReqVO reqVO);
 
     /**
+     * 只写流水、不写余额（原料专用，D18：原料无余额模型，余额由累计量相减得出）
+     *
+     * @param reqVO 变动请求（quantity 正=入库、负=出库）
+     */
+    void writeTransaction(InventoryChangeReqVO reqVO);
+
+    /**
      * 余额查询（四维过滤）
      *
      * @param pageReqVO 分页查询

@@ -108,4 +108,12 @@ public interface ErrorCodeConstants {
     ErrorCode UNIT_INVALID = new ErrorCode(1_100_000_052, "计量单位非法（须为 FRUIT_UNIT 字典中的值）");
     ErrorCode UNIT_NOT_CONVERTIBLE = new ErrorCode(1_100_000_053, "计数单位不可换算为重量（仅重量/包装单位可参与重量计算）");
 
+    // ========== 生产记录（阶段 3，BE-3.2） ==========
+    ErrorCode RECORD_NOT_EXISTS = new ErrorCode(1_100_000_055, "生产记录不存在");
+    ErrorCode RECORD_NO_DUPLICATE = new ErrorCode(1_100_000_056, "生产记录号已存在（含已删除记录，暂不可复用）");
+    ErrorCode RECORD_STATUS_INVALID = new ErrorCode(1_100_000_057, "生产记录当前状态不允许该操作");
+    ErrorCode RECORD_INPUT_WEIGHT_INVALID = new ErrorCode(1_100_000_058, "投入重量必须大于 0");
+    ErrorCode RECORD_PIECEWORK_QTY_INVALID = new ErrorCode(1_100_000_059, "去皮去心计件数量必须大于 0");
+    ErrorCode RECORD_FRUIT_TYPE_MISMATCH = new ErrorCode(1_100_000_060, "生产记录品种与批次品种不一致");
+
 }

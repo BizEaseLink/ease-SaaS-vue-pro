@@ -85,6 +85,29 @@ public class InventoryServiceImpl implements InventoryService {
                 reqVO.getWarehouseId(), locationId);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void writeTransaction(InventoryChangeReqVO reqVO) {
+        BigDecimal qty = reqVO.getQuantity();
+        if (qty == null || qty.compareTo(BigDecimal.ZERO) == 0) {
+            throw exception(INVENTORY_CHANGE_QTY_INVALID);
+        }
+        // 流水类型与数量符号一致性（与 change 一致）
+        String transactionType = reqVO.getTransactionType();
+        boolean isOut = "OUT".equals(transactionType) || "TRANSFER_OUT".equals(transactionType);
+        boolean isIn = "IN".equals(transactionType) || "TRANSFER_IN".equals(transactionType);
+        if ((isOut && qty.signum() > 0) || (isIn && qty.signum() < 0)) {
+            throw exception(INVENTORY_TX_TYPE_QTY_MISMATCH);
+        }
+        Long tenantId = TenantContextHolder.getRequiredTenantId();
+        Long batchId = reqVO.getBatchId() == null ? 0L : reqVO.getBatchId();
+        Long locationId = reqVO.getLocationId() == null ? 0L : reqVO.getLocationId();
+        String updater = currentOperator();
+        // 只写流水，不写余额（原料无余额模型，D18）；balanceAfter 无口径填 0
+        InventoryTransactionDO transaction = buildTransaction(reqVO, batchId, locationId, qty, BigDecimal.ZERO, tenantId, updater);
+        inventoryTransactionMapper.insert(transaction);
+    }
+
     private InventoryBalanceDO buildBalance(Long tenantId, InventoryChangeReqVO reqVO, Long batchId, Long locationId,
             BigDecimal qty, String updater) {
         InventoryBalanceDO balance = new InventoryBalanceDO();
