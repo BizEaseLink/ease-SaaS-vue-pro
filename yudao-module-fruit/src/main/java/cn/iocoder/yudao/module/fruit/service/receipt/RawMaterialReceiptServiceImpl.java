@@ -202,14 +202,15 @@ public class RawMaterialReceiptServiceImpl implements RawMaterialReceiptService 
         }
         List<RawMaterialReceiptItemDO> items = itemMapper.selectListByReceiptId(id);
         // 校验未投入量 ≥ 该验收单入库量（原料无余额，未投入量=累计入库(1)−累计投入(2)），不足则提示先冲销下游投入
+        // 批次为验收单头表统一绑定（D-07），循环外一次查询复用，避免逐明细 N+1（LOW-1）
+        Long batchId = receipt.getProductionBatchId();
+        BigDecimal totalInput = inventoryTransactionMapper.sumQuantityByBatch(batchId, TX_TYPE_IN, BIZ_TYPE_RECEIPT);
+        BigDecimal totalPeeled = inventoryTransactionMapper.sumQuantityByBatch(batchId, TX_TYPE_OUT, BIZ_TYPE_PRODUCTION_INPUT);
+        if (totalPeeled == null) {
+            totalPeeled = BigDecimal.ZERO;
+        }
+        BigDecimal uninvested = totalInput.subtract(totalPeeled.abs());
         for (RawMaterialReceiptItemDO item : items) {
-            Long batchId = receipt.getProductionBatchId();
-            BigDecimal totalInput = inventoryTransactionMapper.sumQuantityByBatch(batchId, TX_TYPE_IN, BIZ_TYPE_RECEIPT);
-            BigDecimal totalPeeled = inventoryTransactionMapper.sumQuantityByBatch(batchId, TX_TYPE_OUT, BIZ_TYPE_PRODUCTION_INPUT);
-            if (totalPeeled == null) {
-                totalPeeled = BigDecimal.ZERO;
-            }
-            BigDecimal uninvested = totalInput.subtract(totalPeeled.abs());
             if (uninvested.compareTo(item.getAcceptedWeight()) < 0) {
                 throw exception(RECEIPT_CANCEL_BALANCE_INSUFFICIENT);
             }

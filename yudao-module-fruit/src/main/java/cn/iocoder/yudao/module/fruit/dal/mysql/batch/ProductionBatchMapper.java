@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.fruit.dal.mysql.batch;
 
 import java.util.*;
+import java.time.LocalDate;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
@@ -47,6 +48,19 @@ public interface ProductionBatchMapper extends BaseMapperX<ProductionBatchDO> {
         return update(updateObj, new LambdaUpdateWrapper<ProductionBatchDO>()
                 .eq(ProductionBatchDO::getId, id)
                 .eq(ProductionBatchDO::getStatus, expectedStatus));
+    }
+
+    /**
+     * 更新最近生产日期：显式 set，允许置 null（cancel 最后一条 CONFIRMED 记录后需清空，
+     * updateById 默认 NOT_NULL 策略会跳过 null 字段，故不能用 updateById）
+     *
+     * @return 影响行数
+     */
+    default int updateLastProductionDate(@Param("id") Long id,
+                                         @Param("productionDate") LocalDate productionDate) {
+        return update(null, new LambdaUpdateWrapper<ProductionBatchDO>()
+                .set(ProductionBatchDO::getLastProductionDate, productionDate)
+                .eq(ProductionBatchDO::getId, id));
     }
 
 }

@@ -281,10 +281,9 @@ public class ProductionBatchServiceImpl implements ProductionBatchService {
 
     @Override
     public void updateLastProductionDate(Long batchId, LocalDate productionDate) {
-        ProductionBatchDO updateObj = new ProductionBatchDO();
-        updateObj.setId(batchId);
-        updateObj.setLastProductionDate(productionDate);
-        batchMapper.updateById(updateObj);
+        // 显式 set 更新（可置 null）：cancel 最后一条 CONFIRMED 记录后需清空 last_production_date，
+        // updateById 默认 NOT_NULL 策略会跳过 null 字段导致置空失效（BE-3.2 审查 MEDIUM-1）
+        batchMapper.updateLastProductionDate(batchId, productionDate);
     }
 
 }

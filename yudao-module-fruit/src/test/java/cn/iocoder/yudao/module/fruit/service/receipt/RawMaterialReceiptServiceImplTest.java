@@ -327,6 +327,42 @@ public class RawMaterialReceiptServiceImplTest extends BaseDbUnitTest {
         verify(inventoryService, never()).change(any());
     }
 
+    @Test
+    public void testCancelReceipt_overInvested_uninvestedNegative_rejected() {
+        // 场景：超投入（累计投入>累计入库），未投入量为负，任何明细反确认都拒绝（LOW-4）
+        RawMaterialReceiptDO receipt = buildConfirmedReceipt("CONFIRMED");
+        when(receiptMapper.selectById(eq(receipt.getId()))).thenReturn(receipt);
+        RawMaterialReceiptItemDO item = buildItem(receipt);
+        when(itemMapper.selectListByReceiptId(receipt.getId())).thenReturn(Collections.singletonList(item));
+        // 累计入库(1)=5，累计投入(2)=8，未投入量=-3 < 入库量 9.000 → 拒绝
+        when(inventoryTransactionMapper.sumQuantityByBatch(eq(receipt.getProductionBatchId()), eq("IN"), eq("RECEIPT")))
+                .thenReturn(new BigDecimal("5.000"));
+        when(inventoryTransactionMapper.sumQuantityByBatch(eq(receipt.getProductionBatchId()), eq("OUT"), eq("PRODUCTION_INPUT")))
+                .thenReturn(new BigDecimal("-8.000"));
+
+        assertServiceException(() -> receiptService.cancelReceipt(receipt.getId()),
+                RECEIPT_CANCEL_BALANCE_INSUFFICIENT);
+        verify(inventoryService, never()).writeTransaction(any());
+    }
+
+    @Test
+    public void testCancelReceipt_noInvestment_uninvestedEqualsInput_pass() {
+        // 场景：无投入记录（totalPeeled=null 兜底 0），未投入量=累计入库，冲回放行（LOW-4）
+        RawMaterialReceiptDO receipt = buildConfirmedReceipt("CONFIRMED");
+        when(receiptMapper.selectById(eq(receipt.getId()))).thenReturn(receipt);
+        RawMaterialReceiptItemDO item = buildItem(receipt);
+        when(itemMapper.selectListByReceiptId(receipt.getId())).thenReturn(Collections.singletonList(item));
+        // 累计入库(1)=100，累计投入(2)=null（兜底 0），未投入量=100 ≥ 入库量 9.000 → 放行
+        when(inventoryTransactionMapper.sumQuantityByBatch(eq(receipt.getProductionBatchId()), eq("IN"), eq("RECEIPT")))
+                .thenReturn(new BigDecimal("100.000"));
+        when(inventoryTransactionMapper.sumQuantityByBatch(eq(receipt.getProductionBatchId()), eq("OUT"), eq("PRODUCTION_INPUT")))
+                .thenReturn(null);
+
+        receiptService.cancelReceipt(receipt.getId());
+
+        verify(inventoryService).writeTransaction(any());
+    }
+
     private RawMaterialReceiptDO buildConfirmedReceipt(String status) {
         RawMaterialReceiptDO receipt = new RawMaterialReceiptDO();
         receipt.setId(randomLongId());

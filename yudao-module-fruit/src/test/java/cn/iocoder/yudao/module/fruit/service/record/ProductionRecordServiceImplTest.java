@@ -35,6 +35,7 @@ import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 
 /**
@@ -198,6 +199,27 @@ public class ProductionRecordServiceImplTest extends BaseDbUnitTest {
 
         verify(inventoryService).writeTransaction(any());
         verify(batchService).updateLastProductionDate(eq(record.getProductionBatchId()), eq(LocalDate.now().minusDays(3)));
+        verify(laborDetailMapper).delete(any());
+        verify(recordMapper).updateById(argThat((ProductionRecordDO obj) ->
+                "CANCELLED".equals(obj.getStatus())));
+    }
+
+    @Test
+    public void testCancelRecord_lastConfirmedCancelled_setsNullLastProductionDate() {
+        // 场景：批次最后一条 CONFIRMED 记录反确认，重算最大生产日期为 null，last_production_date 应置 null
+        // MEDIUM-1：updateById 传 null 会被 MP 默认 NOT_NULL 策略跳过导致置空失效，必须显式 set
+        ProductionRecordDO record = buildDraftRecord();
+        record.setStatus("CONFIRMED");
+        when(recordMapper.selectById(eq(record.getId()))).thenReturn(record);
+        when(recordMapper.selectMaxProductionDateByBatchId(eq(record.getProductionBatchId())))
+                .thenReturn(null);
+        when(productMapper.selectRawByFruitType(any())).thenReturn(new ProductDO());
+        when(fruitTypeMapper.selectById(any())).thenReturn(new FruitTypeDO());
+
+        recordService.cancelRecord(record.getId());
+
+        verify(inventoryService).writeTransaction(any());
+        verify(batchService).updateLastProductionDate(eq(record.getProductionBatchId()), isNull());
         verify(laborDetailMapper).delete(any());
         verify(recordMapper).updateById(argThat((ProductionRecordDO obj) ->
                 "CANCELLED".equals(obj.getStatus())));
