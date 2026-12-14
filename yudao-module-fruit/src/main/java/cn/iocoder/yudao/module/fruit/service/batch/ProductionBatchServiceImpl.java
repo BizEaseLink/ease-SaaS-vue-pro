@@ -154,9 +154,12 @@ public class ProductionBatchServiceImpl implements ProductionBatchService {
 
     @Override
     public ProductionBatchRecommendRespVO recommendBatch(Long fruitTypeId) {
-        // 校验品种存在，取批次间隔天数（D17 / INV-12）
+        // 校验品种存在，取批次间隔天数（D17 / INV-12）；null 防御默认 2 天
         FruitTypeDO fruitType = validateFruitTypeExists(fruitTypeId);
         Integer intervalDays = fruitType.getBatchIntervalDays();
+        if (intervalDays == null) {
+            intervalDays = 2;
+        }
         // 查询该品种所有 OPEN 批次，按最近日期降序
         List<ProductionBatchDO> openBatches = batchMapper.selectList(
                 new LambdaQueryWrapperX<ProductionBatchDO>()
@@ -207,11 +210,14 @@ public class ProductionBatchServiceImpl implements ProductionBatchService {
             throw exception(BATCH_HAS_DRAFT_PRODUCTION);
         }
         // 不强制余额=0（D18：原料无余额概念）；损耗在 statistics 接口实时计算
+        // 条件更新：仅当状态仍为 OPEN 时更新，影响行数=0 表示状态已被并发变更（MEDIUM-1）
         ProductionBatchDO updateObj = new ProductionBatchDO();
-        updateObj.setId(batch.getId());
         updateObj.setStatus(STATUS_CLOSED);
         updateObj.setCloseReason(reqVO.getCloseReason());
-        batchMapper.updateById(updateObj);
+        int affected = batchMapper.updateByIdAndStatus(batch.getId(), STATUS_OPEN, updateObj);
+        if (affected == 0) {
+            throw exception(BATCH_STATUS_CHANGED);
+        }
     }
 
     @Override
@@ -221,11 +227,14 @@ public class ProductionBatchServiceImpl implements ProductionBatchService {
         if (!STATUS_CLOSED.equals(batch.getStatus())) {
             throw exception(BATCH_ALREADY_OPEN);
         }
+        // 条件更新：仅当状态仍为 CLOSED 时更新，影响行数=0 表示状态已被并发变更（MEDIUM-1）
         ProductionBatchDO updateObj = new ProductionBatchDO();
-        updateObj.setId(batch.getId());
         updateObj.setStatus(STATUS_OPEN);
         updateObj.setReopenReason(reqVO.getReopenReason());
-        batchMapper.updateById(updateObj);
+        int affected = batchMapper.updateByIdAndStatus(batch.getId(), STATUS_CLOSED, updateObj);
+        if (affected == 0) {
+            throw exception(BATCH_STATUS_CHANGED);
+        }
     }
 
     @Override

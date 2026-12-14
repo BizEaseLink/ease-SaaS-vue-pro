@@ -5,8 +5,10 @@ import java.util.*;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.batch.ProductionBatchDO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 import cn.iocoder.yudao.module.fruit.controller.admin.batch.vo.*;
 
 /**
@@ -32,6 +34,19 @@ public interface ProductionBatchMapper extends BaseMapperX<ProductionBatchDO> {
 
     default ProductionBatchDO selectByBatchNo(String batchNo) {
         return selectOne(ProductionBatchDO::getBatchNo, batchNo);
+    }
+
+    /**
+     * 条件更新：仅当状态等于 expectedStatus 时更新，影响行数=0 表示状态已被并发变更
+     *
+     * @return 影响行数
+     */
+    default int updateByIdAndStatus(@Param("id") Long id,
+                                    @Param("expectedStatus") String expectedStatus,
+                                    @Param("updateObj") ProductionBatchDO updateObj) {
+        return update(updateObj, new LambdaUpdateWrapper<ProductionBatchDO>()
+                .eq(ProductionBatchDO::getId, id)
+                .eq(ProductionBatchDO::getStatus, expectedStatus));
     }
 
 }

@@ -97,5 +97,15 @@ public interface ErrorCodeConstants {
     ErrorCode BATCH_ALREADY_CLOSED = new ErrorCode(1_100_000_046, "批次已关闭，无法重复关闭");
     ErrorCode BATCH_ALREADY_OPEN = new ErrorCode(1_100_000_047, "批次未关闭，无需重开");
     ErrorCode BATCH_HAS_DRAFT_PRODUCTION = new ErrorCode(1_100_000_048, "批次存在未完成（DRAFT）生产单，不可关闭");
+    ErrorCode BATCH_STATUS_CHANGED = new ErrorCode(1_100_000_054, "批次状态已变更（可能被并发操作），请刷新后重试");
+
+    // ========== 产品分类（FRUIT_PRODUCT_CATEGORY 字典） ==========
+    ErrorCode PRODUCT_CATEGORY_INVALID = new ErrorCode(1_100_000_049, "产品分类非法（须为 FRUIT_PRODUCT_CATEGORY 字典中的值）");
+    ErrorCode PRODUCT_CATEGORY_NOT_RAW = new ErrorCode(1_100_000_050, "原料验收单只能选择分类为原料（RAW）的产品");
+    ErrorCode PRODUCT_CATEGORY_NOT_ALLOWED = new ErrorCode(1_100_000_051, "产品分类不在当前业务单据允许的分类集合内");
+
+    // ========== 计量单位（FRUIT_UNIT 字典） ==========
+    ErrorCode UNIT_INVALID = new ErrorCode(1_100_000_052, "计量单位非法（须为 FRUIT_UNIT 字典中的值）");
+    ErrorCode UNIT_NOT_CONVERTIBLE = new ErrorCode(1_100_000_053, "计数单位不可换算为重量（仅重量/包装单位可参与重量计算）");
 
 }

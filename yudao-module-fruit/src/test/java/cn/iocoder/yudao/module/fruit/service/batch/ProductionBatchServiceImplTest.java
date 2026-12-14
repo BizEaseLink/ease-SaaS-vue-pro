@@ -125,6 +125,54 @@ public class ProductionBatchServiceImplTest extends BaseDbUnitTest {
         assertTrue(result.getAlternativeBatches().isEmpty());
     }
 
+    @Test
+    public void testRecommendBatch_futureDateSkipped() {
+        // 场景：lastProductionDate 是未来日期（dayGap<0），跳过不推荐，进 alternativeBatches（LOW-4）
+        Long fruitTypeId = randomLongId();
+        when(fruitTypeMapper.selectById(eq(fruitTypeId))).thenReturn(buildFruitType(2));
+
+        ProductionBatchDO future = buildBatch(fruitTypeId, LocalDate.now().plusDays(3), "OPEN");
+        when(batchMapper.selectList(any())).thenReturn(Collections.singletonList(future));
+
+        ProductionBatchRecommendRespVO result = batchService.recommendBatch(fruitTypeId);
+
+        assertNull(result.getRecommendedBatch());
+        assertEquals(1, result.getAlternativeBatches().size());
+        assertEquals(future.getId(), result.getAlternativeBatches().get(0).getId());
+    }
+
+    @Test
+    public void testRecommendBatch_lastProductionDateNullFallbackStartDate() {
+        // 场景：lastProductionDate=null 回退用 startDate 计算 dayGap（LOW-4）
+        Long fruitTypeId = randomLongId();
+        when(fruitTypeMapper.selectById(eq(fruitTypeId))).thenReturn(buildFruitType(2));
+
+        // startDate=今天，lastProductionDate=null，dayGap=0 ∈ [0,2] → 可复用
+        ProductionBatchDO batch = buildBatch(fruitTypeId, null, "OPEN");
+        batch.setStartDate(LocalDate.now());
+        when(batchMapper.selectList(any())).thenReturn(Collections.singletonList(batch));
+
+        ProductionBatchRecommendRespVO result = batchService.recommendBatch(fruitTypeId);
+
+        assertNotNull(result.getRecommendedBatch());
+        assertEquals(batch.getId(), result.getRecommendedBatch().getId());
+    }
+
+    @Test
+    public void testRecommendBatch_intervalDaysNullDefault2() {
+        // 场景：batchIntervalDays=null，默认 2 天（LOW-1）
+        Long fruitTypeId = randomLongId();
+        when(fruitTypeMapper.selectById(eq(fruitTypeId))).thenReturn(buildFruitType(null));
+
+        ProductionBatchDO reusable = buildBatch(fruitTypeId, LocalDate.now(), "OPEN");
+        when(batchMapper.selectList(any())).thenReturn(Collections.singletonList(reusable));
+
+        ProductionBatchRecommendRespVO result = batchService.recommendBatch(fruitTypeId);
+
+        assertEquals(2, result.getBatchIntervalDays());
+        assertNotNull(result.getRecommendedBatch());
+    }
+
     // ==================== close ====================
 
     @Test
@@ -137,10 +185,12 @@ public class ProductionBatchServiceImplTest extends BaseDbUnitTest {
         ProductionBatchCloseReqVO reqVO = new ProductionBatchCloseReqVO();
         reqVO.setId(batch.getId());
         reqVO.setCloseReason("本批原料已用完");
+        when(batchMapper.updateByIdAndStatus(eq(batch.getId()), eq("OPEN"), any(ProductionBatchDO.class))).thenReturn(1);
         batchService.closeBatch(reqVO);
 
-        verify(batchMapper).updateById(argThat((ProductionBatchDO obj) ->
-                "CLOSED".equals(obj.getStatus()) && "本批原料已用完".equals(obj.getCloseReason())));
+        verify(batchMapper).updateByIdAndStatus(eq(batch.getId()), eq("OPEN"),
+                argThat((ProductionBatchDO obj) ->
+                        "CLOSED".equals(obj.getStatus()) && "本批原料已用完".equals(obj.getCloseReason())));
     }
 
     @Test
@@ -168,6 +218,20 @@ public class ProductionBatchServiceImplTest extends BaseDbUnitTest {
         assertServiceException(() -> batchService.closeBatch(reqVO), BATCH_HAS_DRAFT_PRODUCTION);
     }
 
+    @Test
+    public void testCloseBatch_statusChangedConcurrently() {
+        // 场景：校验通过但条件更新影响行数=0，状态已被并发变更（MEDIUM-1）
+        ProductionBatchDO batch = buildBatch(randomLongId(), LocalDate.now(), "OPEN");
+        when(batchMapper.selectById(eq(batch.getId()))).thenReturn(batch);
+        when(productionRecordMapper.selectCountByBatchIdAndStatus(eq(batch.getId()), eq("DRAFT"))).thenReturn(0L);
+        when(batchMapper.updateByIdAndStatus(eq(batch.getId()), eq("OPEN"), any(ProductionBatchDO.class))).thenReturn(0);
+
+        ProductionBatchCloseReqVO reqVO = new ProductionBatchCloseReqVO();
+        reqVO.setId(batch.getId());
+
+        assertServiceException(() -> batchService.closeBatch(reqVO), BATCH_STATUS_CHANGED);
+    }
+
     // ==================== reopen ====================
 
     @Test
@@ -175,14 +239,16 @@ public class ProductionBatchServiceImplTest extends BaseDbUnitTest {
         // 场景：CLOSED 批次，重开成功
         ProductionBatchDO batch = buildBatch(randomLongId(), LocalDate.now(), "CLOSED");
         when(batchMapper.selectById(eq(batch.getId()))).thenReturn(batch);
+        when(batchMapper.updateByIdAndStatus(eq(batch.getId()), eq("CLOSED"), any(ProductionBatchDO.class))).thenReturn(1);
 
         ProductionBatchReopenReqVO reqVO = new ProductionBatchReopenReqVO();
         reqVO.setId(batch.getId());
         reqVO.setReopenReason("原料未用完");
         batchService.reopenBatch(reqVO);
 
-        verify(batchMapper).updateById(argThat((ProductionBatchDO obj) ->
-                "OPEN".equals(obj.getStatus()) && "原料未用完".equals(obj.getReopenReason())));
+        verify(batchMapper).updateByIdAndStatus(eq(batch.getId()), eq("CLOSED"),
+                argThat((ProductionBatchDO obj) ->
+                        "OPEN".equals(obj.getStatus()) && "原料未用完".equals(obj.getReopenReason())));
     }
 
     @Test
@@ -195,6 +261,19 @@ public class ProductionBatchServiceImplTest extends BaseDbUnitTest {
         reqVO.setId(batch.getId());
 
         assertServiceException(() -> batchService.reopenBatch(reqVO), BATCH_ALREADY_OPEN);
+    }
+
+    @Test
+    public void testReopenBatch_statusChangedConcurrently() {
+        // 场景：校验通过但条件更新影响行数=0，状态已被并发变更（MEDIUM-1）
+        ProductionBatchDO batch = buildBatch(randomLongId(), LocalDate.now(), "CLOSED");
+        when(batchMapper.selectById(eq(batch.getId()))).thenReturn(batch);
+        when(batchMapper.updateByIdAndStatus(eq(batch.getId()), eq("CLOSED"), any(ProductionBatchDO.class))).thenReturn(0);
+
+        ProductionBatchReopenReqVO reqVO = new ProductionBatchReopenReqVO();
+        reqVO.setId(batch.getId());
+
+        assertServiceException(() -> batchService.reopenBatch(reqVO), BATCH_STATUS_CHANGED);
     }
 
     // ==================== statistics ====================
@@ -232,6 +311,25 @@ public class ProductionBatchServiceImplTest extends BaseDbUnitTest {
 
         assertEquals(BigDecimal.ZERO, result.getTotalInputWeight());
         assertEquals(BigDecimal.ZERO, result.getTotalPeeledInputWeight());
+        assertEquals(BigDecimal.ZERO, result.getPeelingLoss());
+    }
+
+    @Test
+    public void testGetBatchStatistics_cumulative1LessThan2LossZero() {
+        // 场景：累计1=10 < 累计2=30，损耗负数取 0（LOW-4）
+        ProductionBatchDO batch = buildBatch(randomLongId(), LocalDate.now(), "OPEN");
+        when(batchMapper.selectById(eq(batch.getId()))).thenReturn(batch);
+        // 累计1：验收入库流水 SUM = 10.000
+        when(inventoryTransactionMapper.sumQuantityByBatch(eq(batch.getId()), eq("IN"), eq("RECEIPT")))
+                .thenReturn(new BigDecimal("10.000"));
+        // 累计2：生产投入流水 SUM = -30.000（取绝对值=30）
+        when(inventoryTransactionMapper.sumQuantityByBatch(eq(batch.getId()), eq("OUT"), eq("PRODUCTION_INPUT")))
+                .thenReturn(new BigDecimal("-30.000"));
+
+        ProductionBatchStatisticsRespVO result = batchService.getBatchStatistics(batch.getId());
+
+        assertEquals(new BigDecimal("10.000"), result.getTotalInputWeight());
+        assertEquals(new BigDecimal("30.000"), result.getTotalPeeledInputWeight());
         assertEquals(BigDecimal.ZERO, result.getPeelingLoss());
     }
 
