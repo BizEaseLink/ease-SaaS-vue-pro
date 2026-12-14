@@ -26,6 +26,12 @@ public class InventoryBalanceRespVO {
     @Schema(description = "库位编号（0=无库位）")
     private Long locationId;
 
+    @Schema(description = "仓库名称")
+    private String warehouseName;
+
+    @Schema(description = "库位名称")
+    private String locationName;
+
     @Schema(description = "余额", requiredMode = Schema.RequiredMode.REQUIRED, example = "1250.500")
     @JsonSerialize(using = ToStringSerializer.class) // [INV-1] 数量按字符串序列化，禁浮点
     private BigDecimal quantity;

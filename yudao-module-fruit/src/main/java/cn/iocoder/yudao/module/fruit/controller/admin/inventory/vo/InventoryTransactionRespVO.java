@@ -42,6 +42,12 @@ public class InventoryTransactionRespVO {
     @Schema(description = "库位编号（0=无库位）")
     private Long locationId;
 
+    @Schema(description = "仓库名称")
+    private String warehouseName;
+
+    @Schema(description = "库位名称")
+    private String locationName;
+
     @Schema(description = "变动数量（正负）")
     @JsonSerialize(using = ToStringSerializer.class) // [INV-1]
     private BigDecimal quantity;

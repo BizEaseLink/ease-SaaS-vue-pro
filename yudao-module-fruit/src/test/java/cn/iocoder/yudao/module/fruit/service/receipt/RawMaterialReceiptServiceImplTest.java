@@ -5,6 +5,7 @@ import cn.iocoder.yudao.module.fruit.controller.admin.receipt.vo.RawMaterialRece
 import cn.iocoder.yudao.module.fruit.controller.admin.receipt.vo.RawMaterialReceiptSaveReqVO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.location.WarehouseLocationDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.receipt.RawMaterialReceiptDO;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.receipt.RawMaterialReceiptItemDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.warehouse.WarehouseDO;
 import cn.iocoder.yudao.module.fruit.dal.mysql.location.WarehouseLocationMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.receipt.RawMaterialReceiptItemMapper;
@@ -17,6 +18,7 @@ import cn.iocoder.yudao.module.fruit.dal.mysql.warehouse.WarehouseMapper;
 import cn.iocoder.yudao.module.fruit.service.coderule.CodeRuleService;
 import cn.iocoder.yudao.module.fruit.service.inventory.InventoryService;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 
@@ -27,6 +29,7 @@ import java.util.Collections;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomLongId;
 import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -87,7 +90,13 @@ public class RawMaterialReceiptServiceImplTest extends BaseDbUnitTest {
         when(batchMapper.selectById(any())).thenReturn(mock(cn.iocoder.yudao.module.fruit.dal.dataobject.batch.ProductionBatchDO.class));
         when(supplierMapper.selectById(any())).thenReturn(mock(cn.iocoder.yudao.module.fruit.dal.dataobject.supplier.SupplierDO.class));
         when(fruitTypeMapper.selectById(any())).thenReturn(mock(cn.iocoder.yudao.module.fruit.dal.dataobject.type.FruitTypeDO.class));
-        when(productMapper.selectById(any())).thenReturn(mock(cn.iocoder.yudao.module.fruit.dal.dataobject.product.ProductDO.class));
+        // 产品分类设为 RAW（原料验收单要求，默认放行）；单位设为 kg（基准，换算不变）
+        cn.iocoder.yudao.module.fruit.dal.dataobject.product.ProductDO rawProduct =
+                new cn.iocoder.yudao.module.fruit.dal.dataobject.product.ProductDO();
+        rawProduct.setId(randomLongId());
+        rawProduct.setCategory("RAW");
+        rawProduct.setUnit("kg");
+        when(productMapper.selectById(any())).thenReturn(rawProduct);
         // mock 编码规则（验收单号已指定，不触发自动生成，但保留兜底）
         when(codeRuleService.createCodeUnique(any(), any())).thenReturn("TEST-RECEIPT-001");
     }
@@ -171,6 +180,95 @@ public class RawMaterialReceiptServiceImplTest extends BaseDbUnitTest {
         assertNotNull(receiptId);
         // 校验 insert 被调用
         verify(receiptMapper, times(1)).insert(any(RawMaterialReceiptDO.class));
+    }
+
+    @Test
+    public void testCreateReceipt_productCategoryNotRaw() {
+        // 场景：产品分类为 FINISHED（成品），原料验收单拒绝，预期抛 PRODUCT_CATEGORY_NOT_RAW (050)
+        mockBasicExists();
+        // mock 仓库为 RAW 类型
+        WarehouseDO rawWarehouse = new WarehouseDO();
+        rawWarehouse.setId(100L);
+        rawWarehouse.setType("RAW");
+        when(warehouseMapper.selectById(eq(100L))).thenReturn(rawWarehouse);
+        // mock 产品分类为 FINISHED（非原料）
+        cn.iocoder.yudao.module.fruit.dal.dataobject.product.ProductDO finishedProduct =
+                new cn.iocoder.yudao.module.fruit.dal.dataobject.product.ProductDO();
+        finishedProduct.setId(randomLongId());
+        finishedProduct.setCategory("FINISHED");
+        when(productMapper.selectById(any())).thenReturn(finishedProduct);
+
+        RawMaterialReceiptSaveReqVO reqVO = buildValidReqVO(100L, 0L);
+
+        // 调用，断言异常
+        assertServiceException(() -> receiptService.createReceipt(reqVO), PRODUCT_CATEGORY_NOT_RAW);
+    }
+
+    private void mockRawWarehouse(Long warehouseId) {
+        WarehouseDO rawWarehouse = new WarehouseDO();
+        rawWarehouse.setId(warehouseId);
+        rawWarehouse.setType("RAW");
+        when(warehouseMapper.selectById(eq(warehouseId))).thenReturn(rawWarehouse);
+        doAnswer(invocation -> {
+            RawMaterialReceiptDO receipt = invocation.getArgument(0);
+            receipt.setId(500L);
+            return 1;
+        }).when(receiptMapper).insert(any(RawMaterialReceiptDO.class));
+    }
+
+    private cn.iocoder.yudao.module.fruit.dal.dataobject.product.ProductDO mockProduct(String unit) {
+        cn.iocoder.yudao.module.fruit.dal.dataobject.product.ProductDO product =
+                new cn.iocoder.yudao.module.fruit.dal.dataobject.product.ProductDO();
+        product.setId(randomLongId());
+        product.setCategory("RAW");
+        product.setUnit(unit);
+        when(productMapper.selectById(any())).thenReturn(product);
+        return product;
+    }
+
+    @Test
+    public void testCreateReceipt_unitJinConvertsToKg() {
+        // 场景：产品单位为斤，录入 100 斤，换算为 50 kg 存储（INV-26）
+        mockBasicExists();
+        mockProduct("jin");
+        mockRawWarehouse(100L);
+
+        RawMaterialReceiptSaveReqVO reqVO = buildValidReqVO(100L, 0L);
+        receiptService.createReceipt(reqVO);
+
+        ArgumentCaptor<RawMaterialReceiptItemDO> captor = ArgumentCaptor.forClass(RawMaterialReceiptItemDO.class);
+        verify(itemMapper).insert(captor.capture());
+        // 100 斤 × 0.5 = 50 kg
+        assertEquals(0, new BigDecimal("50").compareTo(captor.getValue().getSupplierWeight()));
+    }
+
+    @Test
+    public void testCreateReceipt_unitBoxConvertsToKg() {
+        // 场景：产品单位为 12.5kg/箱，录入 10 箱，换算为 125 kg 存储（INV-26）
+        mockBasicExists();
+        mockProduct("box_12_5");
+        mockRawWarehouse(100L);
+
+        RawMaterialReceiptSaveReqVO reqVO = buildValidReqVO(100L, 0L);
+        reqVO.getItems().get(0).setSupplierWeight(new BigDecimal("10"));
+        receiptService.createReceipt(reqVO);
+
+        ArgumentCaptor<RawMaterialReceiptItemDO> captor = ArgumentCaptor.forClass(RawMaterialReceiptItemDO.class);
+        verify(itemMapper).insert(captor.capture());
+        // 10 箱 × 12.5 = 125 kg
+        assertEquals(0, new BigDecimal("125").compareTo(captor.getValue().getSupplierWeight()));
+    }
+
+    @Test
+    public void testCreateReceipt_countUnitNotConvertible() {
+        // 场景：产品单位为件（COUNT），不可换算为重量，预期抛 UNIT_NOT_CONVERTIBLE (053)（INV-28）
+        mockBasicExists();
+        mockProduct("piece");
+        mockRawWarehouse(100L);
+
+        RawMaterialReceiptSaveReqVO reqVO = buildValidReqVO(100L, 0L);
+
+        assertServiceException(() -> receiptService.createReceipt(reqVO), UNIT_NOT_CONVERTIBLE);
     }
 
 }

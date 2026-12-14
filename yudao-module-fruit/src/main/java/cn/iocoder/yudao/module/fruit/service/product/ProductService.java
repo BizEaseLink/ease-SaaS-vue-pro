@@ -67,4 +67,12 @@ public interface ProductService {
      */
     List<ProductDO> getProductList();
 
+    /**
+     * 批量校验产品分类是否属于允许集合（供验收单/生产记录/成品入库复用）
+     *
+     * @param productIds     待校验的产品编号集合
+     * @param allowedCategories 允许的分类集合（如验收单传 {"RAW"}、生产记录传 {"SEMI_FINISHED"}、成品入库传 {"FINISHED","SEMI_FINISHED"}）
+     */
+    void validateProductCategories(Collection<Long> productIds, Set<String> allowedCategories);
+
 }

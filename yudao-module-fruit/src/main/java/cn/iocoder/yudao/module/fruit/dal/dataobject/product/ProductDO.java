@@ -46,9 +46,9 @@ public class ProductDO extends TenantBaseDO {
      */
     private String unit;
     /**
-     * 是否原料 SKU（1是 0否）
+     * 产品分类（FRUIT_PRODUCT_CATEGORY 字典：RAW=原料、SEMI_FINISHED=半成品、FINISHED=成品、OTHER=其他）
      */
-    private Boolean isRawMaterial;
+    private String category;
     /**
      * 状态（0开启 1停用）
      *

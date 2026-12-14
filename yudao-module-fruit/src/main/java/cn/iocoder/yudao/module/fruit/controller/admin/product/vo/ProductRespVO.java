@@ -38,9 +38,10 @@ public class ProductRespVO {
     @ExcelProperty("计量单位（如 kg）")
     private String unit;
 
-    @Schema(description = "是否原料 SKU（1是 0否）", requiredMode = Schema.RequiredMode.REQUIRED)
-    @ExcelProperty("是否原料 SKU（1是 0否）")
-    private Boolean isRawMaterial;
+    @Schema(description = "产品分类（FRUIT_PRODUCT_CATEGORY 字典）", requiredMode = Schema.RequiredMode.REQUIRED)
+    @ExcelProperty(value = "产品分类", converter = DictConvert.class)
+    @DictFormat("FRUIT_PRODUCT_CATEGORY")
+    private String category;
 
     @Schema(description = "状态（0开启 1停用）", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @ExcelProperty(value = "状态（0开启 1停用）", converter = DictConvert.class)

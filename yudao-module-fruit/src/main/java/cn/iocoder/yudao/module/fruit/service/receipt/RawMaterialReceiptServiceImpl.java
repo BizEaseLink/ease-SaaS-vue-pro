@@ -26,11 +26,13 @@ import cn.iocoder.yudao.module.fruit.dal.mysql.receipt.RawMaterialReceiptItemMap
 import cn.iocoder.yudao.module.fruit.dal.mysql.batch.ProductionBatchMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.supplier.SupplierMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.product.ProductMapper;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.product.ProductDO;
 import cn.iocoder.yudao.module.fruit.dal.mysql.warehouse.WarehouseMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.type.FruitTypeMapper;
 import cn.iocoder.yudao.module.fruit.enums.coderule.CodeRuleBizTypeEnum;
 import cn.iocoder.yudao.module.fruit.service.coderule.CodeRuleService;
 import cn.iocoder.yudao.module.fruit.service.inventory.InventoryService;
+import cn.iocoder.yudao.module.fruit.util.UnitConvertUtil;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
@@ -246,6 +248,15 @@ public class RawMaterialReceiptServiceImpl implements RawMaterialReceiptService 
         for (RawMaterialReceiptItemDO item : items) {
             validateFruitTypeExists(item.getFruitTypeId());
             validateProductExists(item.getProductId());
+            // 按产品单位将录入重量换算为基准单位 kg（INV-26，单价固定元/kg，结算=净重(kg)×单价）
+            ProductDO product = productMapper.selectById(item.getProductId());
+            String unit = product.getUnit();
+            if (item.getSupplierWeight() != null) {
+                item.setSupplierWeight(UnitConvertUtil.toKg(item.getSupplierWeight(), unit));
+            }
+            if (item.getDeductionWeight() != null) {
+                item.setDeductionWeight(UnitConvertUtil.toKg(item.getDeductionWeight(), unit));
+            }
             if (item.getDeductionRate() == null && item.getDeductionWeight() == null) {
                 throw exception(RECEIPT_DEDUCT_RATE_WEIGHT);
             }
@@ -367,8 +378,13 @@ public class RawMaterialReceiptServiceImpl implements RawMaterialReceiptService 
     }
 
     private void validateProductExists(Long productId) {
-        if (productMapper.selectById(productId) == null) {
+        ProductDO product = productMapper.selectById(productId);
+        if (product == null) {
             throw exception(PRODUCT_NOT_EXISTS);
+        }
+        // 原料验收单：产品分类必须为原料（RAW）
+        if (!"RAW".equals(product.getCategory())) {
+            throw exception(PRODUCT_CATEGORY_NOT_RAW);
         }
     }
 

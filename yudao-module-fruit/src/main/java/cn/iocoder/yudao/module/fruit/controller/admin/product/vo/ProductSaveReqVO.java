@@ -27,12 +27,13 @@ public class ProductSaveReqVO {
     @Schema(description = "属性值组合（逗号分隔属性值 id，管理员手工组合）")
     private String attrValueIds;
 
-    @Schema(description = "计量单位（如 kg）")
+    @Schema(description = "计量单位（FRUIT_UNIT 字典：kg/jin/ton/box_12_5/box_10/bag_20/piece/basket）", requiredMode = Schema.RequiredMode.REQUIRED, example = "kg")
+    @NotEmpty(message = "计量单位不能为空")
     private String unit;
 
-    @Schema(description = "是否原料 SKU（1是 0否）", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "是否原料 SKU（1是 0否）不能为空")
-    private Boolean isRawMaterial;
+    @Schema(description = "产品分类（FRUIT_PRODUCT_CATEGORY 字典）", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "产品分类不能为空")
+    private String category;
 
     @Schema(description = "状态（0开启 1停用）", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "状态（0开启 1停用）不能为空")

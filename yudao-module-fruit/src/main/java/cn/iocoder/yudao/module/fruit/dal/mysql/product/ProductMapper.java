@@ -24,7 +24,7 @@ public interface ProductMapper extends BaseMapperX<ProductDO> {
                 .eqIfPresent(ProductDO::getFruitTypeId, reqVO.getFruitTypeId())
                 .eqIfPresent(ProductDO::getAttrValueIds, reqVO.getAttrValueIds())
                 .eqIfPresent(ProductDO::getUnit, reqVO.getUnit())
-                .eqIfPresent(ProductDO::getIsRawMaterial, reqVO.getIsRawMaterial())
+                .eqIfPresent(ProductDO::getCategory, reqVO.getCategory())
                 .eqIfPresent(ProductDO::getStatus, reqVO.getStatus())
                 .eqIfPresent(ProductDO::getRemark, reqVO.getRemark())
                 .betweenIfPresent(ProductDO::getCreateTime, reqVO.getCreateTime())

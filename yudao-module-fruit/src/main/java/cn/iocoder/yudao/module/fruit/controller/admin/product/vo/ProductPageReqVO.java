@@ -28,8 +28,8 @@ public class ProductPageReqVO extends PageParam {
     @Schema(description = "计量单位（如 kg）")
     private String unit;
 
-    @Schema(description = "是否原料 SKU（1是 0否）")
-    private Boolean isRawMaterial;
+    @Schema(description = "产品分类（FRUIT_PRODUCT_CATEGORY 字典）")
+    private String category;
 
     @Schema(description = "状态（0开启 1停用）", example = "1")
     private Integer status;
