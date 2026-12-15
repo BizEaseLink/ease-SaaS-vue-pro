@@ -14,10 +14,16 @@ public class ProductionLaborDetailSummaryRespVO {
 
     @Schema(description = "员工编号")
     private Long employeeId;
+    @Schema(description = "员工姓名")
+    private String employeeName;
     @Schema(description = "品种编号（批次维度）")
     private Long fruitTypeId;
+    @Schema(description = "品种名称")
+    private String fruitTypeName;
     @Schema(description = "工序编号")
     private Long processTypeId;
+    @Schema(description = "工序名称")
+    private String processTypeName;
     @Schema(description = "生产日期")
     private LocalDate productionDate;
     @Schema(description = "计件数量合计")

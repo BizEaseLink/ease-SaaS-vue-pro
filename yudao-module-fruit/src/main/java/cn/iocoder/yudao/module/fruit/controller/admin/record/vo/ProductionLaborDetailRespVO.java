@@ -16,8 +16,12 @@ public class ProductionLaborDetailRespVO {
     private Long productionRecordId;
     @Schema(description = "员工编号")
     private Long employeeId;
+    @Schema(description = "员工姓名")
+    private String employeeName;
     @Schema(description = "工序编号")
     private Long processTypeId;
+    @Schema(description = "工序名称")
+    private String processTypeName;
     @Schema(description = "计件数量")
     private BigDecimal quantity;
     @Schema(description = "单价快照（元/kg）")

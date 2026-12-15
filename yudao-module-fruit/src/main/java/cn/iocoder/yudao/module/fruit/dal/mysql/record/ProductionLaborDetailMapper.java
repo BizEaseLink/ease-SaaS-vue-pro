@@ -56,7 +56,7 @@ public interface ProductionLaborDetailMapper extends BaseMapperX<ProductionLabor
      */
     @Select("SELECT d.employee_id AS employeeId, r.fruit_type_id AS fruitTypeId, "
             + "d.process_type_id AS processTypeId, r.production_date AS productionDate, "
-            + "SUM(d.quantity) AS quantity, SUM(d.quantity * d.unit_price) AS amount "
+            + "SUM(d.quantity) AS quantity, CAST(SUM(d.quantity * d.unit_price) AS DECIMAL(14,2)) AS amount "
             + "FROM fruit_production_labor_detail d "
             + "JOIN fruit_production_record r ON d.production_record_id = r.id AND r.deleted = 0 "
             + "WHERE d.deleted = 0 "

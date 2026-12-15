@@ -24,6 +24,10 @@ INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `p
 ('结算单确认', 'fruit:payroll:confirm', 3, 4, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev'),
 ('结算单反确认', 'fruit:payroll:cancel', 3, 5, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
 
+-- 新建/编辑结算页路由菜单（type=2 可导航菜单，挂 fruit:payroll:create 权限，供前端 /fruit/payroll/create 跳转）
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`)
+VALUES ('新建结算', 'fruit:payroll:create', 2, 6, @parentId, 'create', '', 'fruit/payroll/create', 'PayrollCreate', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+
 -- ------------------------------------------------------------
 -- 菜单：工资调整单
 -- ------------------------------------------------------------

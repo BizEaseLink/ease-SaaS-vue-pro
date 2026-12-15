@@ -41,6 +41,11 @@ public class FruitPayrollAdjustmentServiceImpl implements FruitPayrollAdjustment
         if (!ADJUST_SUPPLEMENT.equals(createReqVO.getType()) && !ADJUST_REVERSE.equals(createReqVO.getType())) {
             throw exception(PAYROLL_ADJUSTMENT_TYPE_INVALID);
         }
+        // 冲销调整额必须为负（D21 口径）
+        if (ADJUST_REVERSE.equals(createReqVO.getType())
+                && createReqVO.getAdjustAmount().compareTo(java.math.BigDecimal.ZERO) >= 0) {
+            throw exception(PAYROLL_ADJUSTMENT_AMOUNT_INVALID);
+        }
         // 校验原结算单存在且已确认（D21，INV-9）
         FruitPayrollDO payroll = payrollMapper.selectById(createReqVO.getPayrollId());
         if (payroll == null) {

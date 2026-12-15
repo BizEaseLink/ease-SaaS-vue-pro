@@ -48,6 +48,8 @@ public class FruitPayrollServiceImpl implements FruitPayrollService {
     private static final String SETTLING_SETTLED = "SETTLED";
     private static final String DEDUCT_TYPE = "DEDUCTION";
     private static final String SUBSIDY_TYPE = "SUBSIDY";
+    private static final String SCOPE_MONTHLY = "MONTHLY";
+    private static final String SCOPE_SINGLE = "SINGLE";
 
     @Resource
     private FruitPayrollMapper payrollMapper;
@@ -150,9 +152,20 @@ public class FruitPayrollServiceImpl implements FruitPayrollService {
                 if (dedReq.getAmount() == null || dedReq.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
                     throw exception(PAYROLL_DEDUCT_AMOUNT_INVALID);
                 }
+                // 类型枚举校验（非法 type 不得落库、金额不得静默忽略，INV-17）
+                if (!DEDUCT_TYPE.equals(dedReq.getType()) && !SUBSIDY_TYPE.equals(dedReq.getType())) {
+                    throw exception(PAYROLL_DEDUCT_TYPE_INVALID);
+                }
+                // 范围枚举校验 + SINGLE 必填目标日期（D20）
+                if (!SCOPE_MONTHLY.equals(dedReq.getScopeType()) && !SCOPE_SINGLE.equals(dedReq.getScopeType())) {
+                    throw exception(PAYROLL_DEDUCT_SCOPE_INVALID);
+                }
+                if (SCOPE_SINGLE.equals(dedReq.getScopeType()) && dedReq.getTargetDate() == null) {
+                    throw exception(PAYROLL_DEDUCT_SCOPE_INVALID);
+                }
                 if (DEDUCT_TYPE.equals(dedReq.getType())) {
                     deductionAmount = deductionAmount.add(dedReq.getAmount());
-                } else if (SUBSIDY_TYPE.equals(dedReq.getType())) {
+                } else {
                     subsidyAmount = subsidyAmount.add(dedReq.getAmount());
                 }
                 FruitPayrollDeductionDO dedDO = BeanUtils.toBean(dedReq, FruitPayrollDeductionDO.class);
@@ -315,10 +328,10 @@ public class FruitPayrollServiceImpl implements FruitPayrollService {
 
     private void validatePeriod(java.time.LocalDate start, java.time.LocalDate end) {
         if (start == null || end == null) {
-            throw exception(PAYROLL_STATUS_INVALID);
+            throw exception(PAYROLL_PERIOD_INVALID);
         }
         if (start.isAfter(end)) {
-            throw exception(PAYROLL_STATUS_INVALID);
+            throw exception(PAYROLL_PERIOD_INVALID);
         }
     }
 

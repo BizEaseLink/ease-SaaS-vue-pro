@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.fruit.service.payroll;
 
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
+import cn.iocoder.yudao.module.fruit.controller.admin.payroll.vo.FruitPayrollDeductionSaveReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.payroll.vo.FruitPayrollDetailSaveReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.payroll.vo.FruitPayrollPreviewReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.payroll.vo.FruitPayrollPreviewRespVO;
@@ -88,6 +89,16 @@ public class FruitPayrollServiceImplTest extends BaseDbUnitTest {
         assertEquals(new BigDecimal("50.00"), result.get(0).getAmount());
     }
 
+    @Test
+    public void testPreviewPayroll_periodInvalid() {
+        // L1 收口：结算区间起晚于止，抛 PAYROLL_PERIOD_INVALID
+        FruitPayrollPreviewReqVO reqVO = new FruitPayrollPreviewReqVO();
+        reqVO.setPeriodStart(LocalDate.of(2026, 12, 15));
+        reqVO.setPeriodEnd(LocalDate.of(2026, 12, 1));
+
+        assertServiceException(() -> payrollService.previewPayroll(reqVO), PAYROLL_PERIOD_INVALID);
+    }
+
     // ==================== create ====================
 
     @Test
@@ -141,6 +152,44 @@ public class FruitPayrollServiceImplTest extends BaseDbUnitTest {
         reqVO.setDetails(Collections.emptyList());
 
         assertServiceException(() -> payrollService.createPayroll(reqVO), PAYROLL_DETAIL_EMPTY);
+    }
+
+    @Test
+    public void testCreatePayroll_deductionInvalidType() {
+        // M1 收口：扣款类型非法，拒绝且不落库
+        FruitPayrollSaveReqVO reqVO = buildSaveReqVOWithDeduction("FOO", "MONTHLY", null, "10.00");
+        stubValidCreateDetail();
+
+        assertServiceException(() -> payrollService.createPayroll(reqVO), PAYROLL_DEDUCT_TYPE_INVALID);
+    }
+
+    @Test
+    public void testCreatePayroll_singleMissingTargetDate() {
+        // M1 收口：SINGLE 范围未填目标日期，拒绝（D20）
+        FruitPayrollSaveReqVO reqVO = buildSaveReqVOWithDeduction("DEDUCTION", "SINGLE", null, "10.00");
+        stubValidCreateDetail();
+
+        assertServiceException(() -> payrollService.createPayroll(reqVO), PAYROLL_DEDUCT_SCOPE_INVALID);
+    }
+
+    @Test
+    public void testCreatePayroll_deductionValidSingle() {
+        // 场景：SINGLE 扣款带目标日期，放行（金额计入扣款合计）
+        FruitPayrollSaveReqVO reqVO = buildSaveReqVOWithDeduction("DEDUCTION", "SINGLE",
+                LocalDate.of(2026, 12, 10), "10.00");
+        stubValidCreateDetail();
+        when(codeRuleService.createCodeUnique(eq(CodeRuleBizTypeEnum.PAYROLL.getBizType()), any()))
+                .thenReturn("PY20261215001");
+        doAnswer(inv -> {
+            FruitPayrollDO obj = inv.getArgument(0);
+            obj.setId(999L);
+            return 1;
+        }).when(payrollMapper).insert(any(FruitPayrollDO.class));
+
+        payrollService.createPayroll(reqVO);
+
+        verify(payrollMapper).insert(argThat((FruitPayrollDO obj) ->
+                new BigDecimal("40.00").compareTo(obj.getNetAmount()) == 0));
     }
 
     // ==================== confirm ====================
@@ -235,6 +284,28 @@ public class FruitPayrollServiceImplTest extends BaseDbUnitTest {
         detail.setProductionLaborDetailId(100L);
         reqVO.setDetails(Collections.singletonList(detail));
         return reqVO;
+    }
+
+    private FruitPayrollSaveReqVO buildSaveReqVOWithDeduction(String type, String scopeType,
+                                                               LocalDate targetDate, String amount) {
+        FruitPayrollSaveReqVO reqVO = buildSaveReqVO();
+        FruitPayrollDeductionSaveReqVO deduction = new FruitPayrollDeductionSaveReqVO();
+        deduction.setType(type);
+        deduction.setScopeType(scopeType);
+        deduction.setTargetDate(targetDate);
+        deduction.setAmount(new BigDecimal(amount));
+        reqVO.setDeductions(Collections.singletonList(deduction));
+        return reqVO;
+    }
+
+    private void stubValidCreateDetail() {
+        ProductionLaborDetailDO laborDetail = buildLaborDetail(100L, 200L, "UNSETTLED");
+        when(laborDetailMapper.selectBatchIds(any())).thenReturn(Collections.singletonList(laborDetail));
+        ProductionRecordDO record = new ProductionRecordDO();
+        record.setId(200L);
+        record.setFruitTypeId(400L);
+        record.setProductionDate(LocalDate.of(2026, 12, 10));
+        when(recordMapper.selectBatchIds(any())).thenReturn(Collections.singletonList(record));
     }
 
     private ProductionLaborDetailDO buildLaborDetail(Long id, Long recordId, String settlementStatus) {

@@ -32,12 +32,4 @@ public interface ProductionLaborDetailService {
      */
     List<ProductionLaborDetailSummaryRespVO> getLaborDetailSummary(Long employeeId, Long processTypeId, String settlementStatus);
 
-    /**
-     * 更新计件明细（LOW-3：已结算明细不可改）
-     *
-     * @param id      编号
-     * @param updateDO 更新内容
-     */
-    void updateLaborDetail(Long id, ProductionLaborDetailDO updateDO);
-
 }

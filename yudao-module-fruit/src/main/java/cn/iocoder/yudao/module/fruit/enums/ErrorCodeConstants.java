@@ -124,10 +124,13 @@ public interface ErrorCodeConstants {
     ErrorCode PAYROLL_DETAIL_EMPTY = new ErrorCode(1_100_000_065, "结算明细不能为空");
     ErrorCode PAYROLL_DETAIL_ALREADY_SETTLED = new ErrorCode(1_100_000_066, "部分计件明细已结算，不可重复结算");
     ErrorCode PAYROLL_LABOR_DETAIL_NOT_FOUND = new ErrorCode(1_100_000_067, "计件明细不存在");
-    ErrorCode PAYROLL_LABOR_DETAIL_SETTLED_IMMUTABLE = new ErrorCode(1_100_000_068, "已结算的计件明细不可修改");
     ErrorCode PAYROLL_CANCEL_BATCH_CLOSED = new ErrorCode(1_100_000_069, "反确认失败：关联生产批次已关闭，不可反确认生产记录");
     ErrorCode PAYROLL_ADJUSTMENT_NOT_CONFIRMED = new ErrorCode(1_100_000_070, "调整单只能针对已确认的工资结算单");
     ErrorCode PAYROLL_DEDUCT_AMOUNT_INVALID = new ErrorCode(1_100_000_071, "扣款/补助金额必须大于 0");
     ErrorCode PAYROLL_ADJUSTMENT_TYPE_INVALID = new ErrorCode(1_100_000_072, "调整单类型非法（须为 SUPPLEMENT 补差或 REVERSE 冲销）");
+    ErrorCode PAYROLL_PERIOD_INVALID = new ErrorCode(1_100_000_073, "结算区间不合法：起止不能为空且起始不得晚于结束");
+    ErrorCode PAYROLL_DEDUCT_TYPE_INVALID = new ErrorCode(1_100_000_074, "扣款/补助类型非法（须为 DEDUCTION 扣款或 SUBSIDY 补助）");
+    ErrorCode PAYROLL_DEDUCT_SCOPE_INVALID = new ErrorCode(1_100_000_075, "扣款/补助范围非法（须为 MONTHLY 按月或 SINGLE 单笔，单笔须填目标日期）");
+    ErrorCode PAYROLL_ADJUSTMENT_AMOUNT_INVALID = new ErrorCode(1_100_000_076, "冲销调整额必须为负数");
 
 }

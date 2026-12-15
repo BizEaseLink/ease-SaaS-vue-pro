@@ -11,10 +11,6 @@ import javax.annotation.Resource;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.PAYROLL_LABOR_DETAIL_NOT_FOUND;
-import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.PAYROLL_LABOR_DETAIL_SETTLED_IMMUTABLE;
-
 /**
  * 生产计件明细 Service 实现类
  *
@@ -22,8 +18,6 @@ import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.PAYROLL_LAB
  */
 @Service
 public class ProductionLaborDetailServiceImpl implements ProductionLaborDetailService {
-
-    private static final String SETTLING_SETTLED = "SETTLED";
 
     @Resource
     private ProductionLaborDetailMapper laborDetailMapper;
@@ -47,19 +41,6 @@ public class ProductionLaborDetailServiceImpl implements ProductionLaborDetailSe
             vo.setAmount(row.getAmount());
             return vo;
         }).collect(Collectors.toList());
-    }
-
-    @Override
-    public void updateLaborDetail(Long id, ProductionLaborDetailDO updateDO) {
-        ProductionLaborDetailDO existing = laborDetailMapper.selectById(id);
-        if (existing == null) {
-            throw exception(PAYROLL_LABOR_DETAIL_NOT_FOUND);
-        }
-        // LOW-3 收口：已结算明细不可改（INV-9）
-        if (SETTLING_SETTLED.equals(existing.getSettlementStatus())) {
-            throw exception(PAYROLL_LABOR_DETAIL_SETTLED_IMMUTABLE);
-        }
-        laborDetailMapper.updateById(updateDO);
     }
 
 }

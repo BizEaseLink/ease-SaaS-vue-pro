@@ -10,6 +10,10 @@ import io.swagger.v3.oas.annotations.Parameter;
 
 import javax.validation.Valid;
 import javax.validation.constraints.NotNull;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
@@ -21,8 +25,7 @@ import cn.iocoder.yudao.module.fruit.dal.dataobject.payroll.FruitPayrollDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.payroll.FruitPayrollDeductionDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.payroll.FruitPayrollDetailDO;
 import cn.iocoder.yudao.module.fruit.service.payroll.FruitPayrollService;
-
-import java.util.List;
+import cn.iocoder.yudao.module.fruit.util.BasicDataNameAssembler;
 
 @Tag(name = "管理后台 - 工资结算单")
 @RestController
@@ -32,20 +35,43 @@ public class FruitPayrollController {
 
     @Resource
     private FruitPayrollService payrollService;
+    @Resource
+    private BasicDataNameAssembler nameAssembler;
 
     @GetMapping("/page")
-    @Operation(summary = "获得工资结算单分页")
+    @Operation(summary = "获得工资结算单分页（不含金额，金额见 page-amount）")
     @PreAuthorize("@ss.hasPermission('fruit:payroll:query')")
     public CommonResult<PageResult<FruitPayrollRespVO>> getPayrollPage(@Valid FruitPayrollPageReqVO pageReqVO) {
+        PageResult<FruitPayrollDO> pageResult = payrollService.getPayrollPage(pageReqVO);
+        PageResult<FruitPayrollRespVO> result = BeanUtils.toBean(pageResult, FruitPayrollRespVO.class);
+        stripAmounts(result.getList());
+        return success(result);
+    }
+
+    @GetMapping("/page-amount")
+    @Operation(summary = "获得工资结算单分页（含金额）")
+    @PreAuthorize("@ss.hasPermission('fruit:payroll:query-amount')")
+    public CommonResult<PageResult<FruitPayrollRespVO>> getPayrollPageAmount(@Valid FruitPayrollPageReqVO pageReqVO) {
         PageResult<FruitPayrollDO> pageResult = payrollService.getPayrollPage(pageReqVO);
         return success(BeanUtils.toBean(pageResult, FruitPayrollRespVO.class));
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得工资结算单详情")
+    @Operation(summary = "获得工资结算单详情（不含金额，金额见 detail-amount）")
     @Parameter(name = "id", description = "编号", required = true)
     @PreAuthorize("@ss.hasPermission('fruit:payroll:query')")
     public CommonResult<FruitPayrollRespVO> getPayroll(@RequestParam("id") Long id) {
+        FruitPayrollDO payroll = payrollService.getPayroll(id);
+        FruitPayrollRespVO vo = BeanUtils.toBean(payroll, FruitPayrollRespVO.class);
+        stripAmounts(vo);
+        return success(vo);
+    }
+
+    @GetMapping("/detail-amount")
+    @Operation(summary = "获得工资结算单详情（含金额）")
+    @Parameter(name = "id", description = "编号", required = true)
+    @PreAuthorize("@ss.hasPermission('fruit:payroll:query-amount')")
+    public CommonResult<FruitPayrollRespVO> getPayrollAmount(@RequestParam("id") Long id) {
         FruitPayrollDO payroll = payrollService.getPayroll(id);
         return success(BeanUtils.toBean(payroll, FruitPayrollRespVO.class));
     }
@@ -56,7 +82,9 @@ public class FruitPayrollController {
     @PreAuthorize("@ss.hasPermission('fruit:payroll:query')")
     public CommonResult<List<FruitPayrollDetailRespVO>> getPayrollDetails(@RequestParam("payrollId") Long payrollId) {
         List<FruitPayrollDetailDO> details = payrollService.getPayrollDetails(payrollId);
-        return success(BeanUtils.toBean(details, FruitPayrollDetailRespVO.class));
+        List<FruitPayrollDetailRespVO> list = BeanUtils.toBean(details, FruitPayrollDetailRespVO.class);
+        fillDetailNames(list);
+        return success(list);
     }
 
     @GetMapping("/deductions")
@@ -72,7 +100,9 @@ public class FruitPayrollController {
     @Operation(summary = "预览：按区间带出 UNSETTLED 计件明细（不锁定）")
     @PreAuthorize("@ss.hasPermission('fruit:payroll:query')")
     public CommonResult<List<FruitPayrollPreviewRespVO>> previewPayroll(@Valid @RequestBody FruitPayrollPreviewReqVO previewReqVO) {
-        return success(payrollService.previewPayroll(previewReqVO));
+        List<FruitPayrollPreviewRespVO> list = payrollService.previewPayroll(previewReqVO);
+        fillPreviewNames(list);
+        return success(list);
     }
 
     @PostMapping("/create")
@@ -99,6 +129,61 @@ public class FruitPayrollController {
                                                @RequestParam(value = "cancelReason", required = false) String cancelReason) {
         payrollService.cancelPayroll(id, cancelReason);
         return success(true);
+    }
+
+    // ==================== 内部方法 ====================
+
+    /**
+     * 金额字段置空（INV-17：无 query-amount 权限的 /page、/get 端点不返回金额，防越权读取）
+     */
+    private void stripAmounts(FruitPayrollRespVO vo) {
+        if (vo == null) {
+            return;
+        }
+        vo.setTotalAmount(null);
+        vo.setDeductionAmount(null);
+        vo.setSubsidyAmount(null);
+        vo.setNetAmount(null);
+    }
+
+    private void stripAmounts(List<FruitPayrollRespVO> list) {
+        if (list != null) {
+            list.forEach(this::stripAmounts);
+        }
+    }
+
+    private void fillPreviewNames(List<FruitPayrollPreviewRespVO> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        Set<Long> employeeIds = list.stream().map(FruitPayrollPreviewRespVO::getEmployeeId).collect(Collectors.toSet());
+        Set<Long> fruitIds = list.stream().map(FruitPayrollPreviewRespVO::getFruitTypeId).collect(Collectors.toSet());
+        Set<Long> processIds = list.stream().map(FruitPayrollPreviewRespVO::getProcessTypeId).collect(Collectors.toSet());
+        Map<Long, String> employeeNames = nameAssembler.getEmployeeNameMap(employeeIds);
+        Map<Long, String> fruitNames = nameAssembler.getFruitTypeNameMap(fruitIds);
+        Map<Long, String> processNames = nameAssembler.getProcessTypeNameMap(processIds);
+        for (FruitPayrollPreviewRespVO vo : list) {
+            vo.setEmployeeName(employeeNames.get(vo.getEmployeeId()));
+            vo.setFruitTypeName(fruitNames.get(vo.getFruitTypeId()));
+            vo.setProcessTypeName(processNames.get(vo.getProcessTypeId()));
+        }
+    }
+
+    private void fillDetailNames(List<FruitPayrollDetailRespVO> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        Set<Long> employeeIds = list.stream().map(FruitPayrollDetailRespVO::getEmployeeId).collect(Collectors.toSet());
+        Set<Long> fruitIds = list.stream().map(FruitPayrollDetailRespVO::getFruitTypeId).collect(Collectors.toSet());
+        Set<Long> processIds = list.stream().map(FruitPayrollDetailRespVO::getProcessTypeId).collect(Collectors.toSet());
+        Map<Long, String> employeeNames = nameAssembler.getEmployeeNameMap(employeeIds);
+        Map<Long, String> fruitNames = nameAssembler.getFruitTypeNameMap(fruitIds);
+        Map<Long, String> processNames = nameAssembler.getProcessTypeNameMap(processIds);
+        for (FruitPayrollDetailRespVO vo : list) {
+            vo.setEmployeeName(employeeNames.get(vo.getEmployeeId()));
+            vo.setFruitTypeName(fruitNames.get(vo.getFruitTypeId()));
+            vo.setProcessTypeName(processNames.get(vo.getProcessTypeId()));
+        }
     }
 
 }
