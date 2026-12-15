@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.fruit.service.inventory;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.fruit.controller.admin.inventory.vo.InventoryChangeReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.inventory.vo.inbound.ProductInboundItemSaveReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.inventory.vo.inbound.ProductInboundPageReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.inventory.vo.inbound.ProductInboundSaveReqVO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.inventory.inbound.ProductInboundDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.inventory.inbound.ProductInboundItemDO;
@@ -26,6 +27,7 @@ import java.util.Arrays;
 import java.util.Collections;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomLongId;
 import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.*;
@@ -355,6 +357,43 @@ public class ProductInboundServiceImplTest extends BaseDbUnitTest {
 
         assertServiceException(() -> inboundService.updateInbound(reqVO), INBOUND_STATUS_INVALID);
         verify(inboundMapper, never()).updateById(any(ProductInboundDO.class));
+    }
+
+    @Test
+    public void testUpdateInbound_success_physicalDeleteItems() {
+        // 场景：草稿单据更新，明细物理删除后重新插入（不撞 uk(tenant_id,inbound_id,product_id)），验证走 physicalDeleteByInboundId 而非软删（Bug 1/KP-6）
+        ProductInboundDO inbound = buildInbound("DRAFT");
+        when(inboundMapper.selectById(eq(inbound.getId()))).thenReturn(inbound);
+        when(inboundMapper.selectByInboundNoIncludeDeleted("TEST-INBOUND-001")).thenReturn(null);
+        mockBasicExists();
+        mockProductWarehouse(inbound.getWarehouseId());
+        doReturn(1).when(inboundMapper).updateById(any(ProductInboundDO.class));
+
+        ProductInboundSaveReqVO reqVO = buildValidReqVO(inbound.getWarehouseId(), 0L);
+        reqVO.setId(inbound.getId());
+
+        inboundService.updateInbound(reqVO);
+
+        // 验证物理删除明细（非软删 deleteByInboundId）
+        verify(itemMapper).physicalDeleteByInboundId(inbound.getId());
+        verify(itemMapper, never()).deleteByInboundId(any());
+        // 验证新明细插入 + 主表更新
+        verify(itemMapper, times(1)).insert(any(ProductInboundItemDO.class));
+        verify(inboundMapper).updateById(any(ProductInboundDO.class));
+    }
+
+    @Test
+    public void testPageReqVO_dateFormatAnnotation() throws Exception {
+        // 场景：page 日期过滤字段须带 @DateTimeFormat，否则 String→LocalDateTime 转换 400（Bug 2）
+        Class<?> clazz = ProductInboundPageReqVO.class;
+        org.springframework.format.annotation.DateTimeFormat startFmt =
+                clazz.getDeclaredField("inboundTimeStart").getAnnotation(org.springframework.format.annotation.DateTimeFormat.class);
+        org.springframework.format.annotation.DateTimeFormat endFmt =
+                clazz.getDeclaredField("inboundTimeEnd").getAnnotation(org.springframework.format.annotation.DateTimeFormat.class);
+        assertNotNull(startFmt, "inboundTimeStart 缺 @DateTimeFormat");
+        assertNotNull(endFmt, "inboundTimeEnd 缺 @DateTimeFormat");
+        assertEquals(FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND, startFmt.pattern());
+        assertEquals(FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND, endFmt.pattern());
     }
 
     @Test

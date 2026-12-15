@@ -106,6 +106,7 @@ public class ProductInboundServiceImpl implements ProductInboundService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void updateInbound(ProductInboundSaveReqVO updateReqVO) {
         ProductInboundDO inbound = validateInboundExists(updateReqVO.getId());
         if (!STATUS_DRAFT.equals(inbound.getStatus())) {
@@ -125,7 +126,9 @@ public class ProductInboundServiceImpl implements ProductInboundService {
         } catch (DuplicateKeyException e) { // [D13-C′] 并发兜底
             throw exception(INBOUND_NO_DUPLICATE);
         }
-        itemMapper.deleteByInboundId(updateReqVO.getId());
+        // 物理删除明细再插入：软删行仍占用 uk(tenant_id,inbound_id,product_id)（deleted 未纳入 uk），
+        // 新明细 insert 会撞键抛 PersistenceException（KP-6）。事务保证主表/明细替换原子性。
+        itemMapper.physicalDeleteByInboundId(updateReqVO.getId());
         for (ProductInboundItemDO item : items) {
             item.setInboundId(updateReqVO.getId());
             itemMapper.insert(item);
