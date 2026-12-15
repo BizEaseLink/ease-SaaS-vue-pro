@@ -164,6 +164,7 @@ public interface ErrorCodeConstants {
     ErrorCode TRANSFER_QUANTITY_INVALID = new ErrorCode(1_100_000_100, "调拨数量必须大于 0");
     ErrorCode TRANSFER_WAREHOUSE_SAME = new ErrorCode(1_100_000_101, "调出仓库与调入仓库不能相同");
     ErrorCode TRANSFER_LOCATION_WAREHOUSE_MISMATCH = new ErrorCode(1_100_000_102, "调出/调入库位不属于所选仓库");
+    ErrorCode TRANSFER_ITEM_DUPLICATE = new ErrorCode(1_100_000_112, "同一调拨单内产品+批次重复，请合并明细");
 
     ErrorCode CHECK_NOT_EXISTS = new ErrorCode(1_100_000_103, "库存盘点单不存在");
     ErrorCode CHECK_NO_DUPLICATE = new ErrorCode(1_100_000_104, "盘点单号已存在（含已删除记录，暂不可复用）");
