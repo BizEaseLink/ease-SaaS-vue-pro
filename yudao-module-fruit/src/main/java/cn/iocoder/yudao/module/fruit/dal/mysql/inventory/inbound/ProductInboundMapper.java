@@ -1,0 +1,52 @@
+package cn.iocoder.yudao.module.fruit.dal.mysql.inventory.inbound;
+
+import java.util.*;
+
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
+import cn.iocoder.yudao.module.fruit.controller.admin.inventory.vo.inbound.ProductInboundPageReqVO;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.inventory.inbound.ProductInboundDO;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+/**
+ * 成品入库单（头）Mapper
+ *
+ * @author backend-dev
+ */
+@Mapper
+public interface ProductInboundMapper extends BaseMapperX<ProductInboundDO> {
+
+    default PageResult<ProductInboundDO> selectPage(ProductInboundPageReqVO reqVO) {
+        return selectPage(reqVO, new LambdaQueryWrapperX<ProductInboundDO>()
+                .eqIfPresent(ProductInboundDO::getInboundNo, reqVO.getInboundNo())
+                .eqIfPresent(ProductInboundDO::getBatchId, reqVO.getBatchId())
+                .eqIfPresent(ProductInboundDO::getWarehouseId, reqVO.getWarehouseId())
+                .eqIfPresent(ProductInboundDO::getStatus, reqVO.getStatus())
+                .geIfPresent(ProductInboundDO::getInboundTime, reqVO.getInboundTimeStart())
+                .leIfPresent(ProductInboundDO::getInboundTime, reqVO.getInboundTimeEnd())
+                .orderByDesc(ProductInboundDO::getId));
+    }
+
+    // [D13-A] 含已删除行的入库单号查询（绕过逻辑删除）
+    @org.apache.ibatis.annotations.Select("SELECT * FROM fruit_product_inbound WHERE inbound_no = #{inboundNo} LIMIT 1")
+    ProductInboundDO selectByInboundNoIncludeDeleted(@org.apache.ibatis.annotations.Param("inboundNo") String inboundNo);
+
+    default ProductInboundDO selectByInboundNo(String inboundNo) {
+        return selectOne(ProductInboundDO::getInboundNo, inboundNo);
+    }
+
+    /**
+     * 条件更新：仅当状态等于 expectedStatus 时更新，影响行数=0 表示状态已被并发变更
+     */
+    default int updateByIdAndStatus(@Param("id") Long id,
+                                    @Param("expectedStatus") String expectedStatus,
+                                    @Param("updateObj") ProductInboundDO updateObj) {
+        return update(updateObj, new LambdaUpdateWrapper<ProductInboundDO>()
+                .eq(ProductInboundDO::getId, id)
+                .eq(ProductInboundDO::getStatus, expectedStatus));
+    }
+
+}

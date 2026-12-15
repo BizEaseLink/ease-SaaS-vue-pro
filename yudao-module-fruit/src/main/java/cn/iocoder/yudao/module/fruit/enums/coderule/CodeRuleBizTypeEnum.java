@@ -31,6 +31,11 @@ public enum CodeRuleBizTypeEnum {
     PRODUCTION_BATCH("PRODUCTION_BATCH", "生产批次（前缀=品种码动态覆盖）"),
     PRODUCTION_RECORD("PRODUCTION_RECORD", "生产记录"),
     FINISHED_RECEIPT("FINISHED_RECEIPT", "成品入库单"),
+    // ========== 单据（阶段 5 成品与库存作业） ==========
+    PRODUCT_INBOUND("PRODUCT_INBOUND", "成品入库单（阶段 5）"),
+    PRODUCT_OUTBOUND("PRODUCT_OUTBOUND", "成品出库单（阶段 5）"),
+    INVENTORY_TRANSFER("INVENTORY_TRANSFER", "库存调拨单（阶段 5）"),
+    INVENTORY_CHECK("INVENTORY_CHECK", "库存盘点单（阶段 5）"),
     PAYROLL("PAYROLL", "工资单"),
     SALES_ORDER("SALES_ORDER", "销售订单"),
     DELIVERY_ORDER("DELIVERY_ORDER", "发货单"),

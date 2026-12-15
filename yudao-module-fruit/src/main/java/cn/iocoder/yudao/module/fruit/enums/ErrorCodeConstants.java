@@ -135,4 +135,40 @@ public interface ErrorCodeConstants {
     ErrorCode PAYROLL_ADJUSTMENT_ITEMS_EMPTY = new ErrorCode(1_100_000_078, "补差必须填写明细（扣款/补助项）");
     ErrorCode PAYROLL_ADJUSTMENT_ITEM_TYPE_INVALID = new ErrorCode(1_100_000_079, "补差明细类型非法（须为 DEDUCTION 扣款或 SUBSIDY 补助）");
 
+    // ========== 成品与库存作业（阶段 5，BE-5.x） ==========
+    // 通用：四类单据共用
+    ErrorCode INBOUND_NOT_EXISTS = new ErrorCode(1_100_000_080, "成品入库单不存在");
+    ErrorCode INBOUND_NO_DUPLICATE = new ErrorCode(1_100_000_081, "入库单号已存在（含已删除记录，暂不可复用）");
+    ErrorCode INBOUND_STATUS_INVALID = new ErrorCode(1_100_000_082, "成品入库单当前状态不允许该操作");
+    ErrorCode INBOUND_STATUS_CHANGED = new ErrorCode(1_100_000_083, "成品入库单状态已变更（可能被并发操作），请刷新后重试");
+    ErrorCode INBOUND_ITEM_EMPTY = new ErrorCode(1_100_000_084, "入库明细不能为空");
+    ErrorCode INBOUND_PRODUCT_DUPLICATE = new ErrorCode(1_100_000_085, "同一入库单内产品重复，请合并明细");
+    ErrorCode INBOUND_WAREHOUSE_NOT_PRODUCT = new ErrorCode(1_100_000_086, "成品入库仓库类型非法（须为产品库 PRODUCT）");
+    ErrorCode INBOUND_QUANTITY_INVALID = new ErrorCode(1_100_000_087, "入库数量必须大于 0");
+
+    ErrorCode OUTBOUND_NOT_EXISTS = new ErrorCode(1_100_000_088, "成品出库单不存在");
+    ErrorCode OUTBOUND_NO_DUPLICATE = new ErrorCode(1_100_000_089, "出库单号已存在（含已删除记录，暂不可复用）");
+    ErrorCode OUTBOUND_STATUS_INVALID = new ErrorCode(1_100_000_090, "成品出库单当前状态不允许该操作");
+    ErrorCode OUTBOUND_STATUS_CHANGED = new ErrorCode(1_100_000_091, "成品出库单状态已变更（可能被并发操作），请刷新后重试");
+    ErrorCode OUTBOUND_ITEM_EMPTY = new ErrorCode(1_100_000_092, "出库明细不能为空");
+    ErrorCode OUTBOUND_QUANTITY_INVALID = new ErrorCode(1_100_000_093, "出库数量必须大于 0");
+    ErrorCode OUTBOUND_BATCH_NOT_FOUND = new ErrorCode(1_100_000_094, "出库候选批次不存在或不可用");
+
+    ErrorCode TRANSFER_NOT_EXISTS = new ErrorCode(1_100_000_095, "库存调拨单不存在");
+    ErrorCode TRANSFER_NO_DUPLICATE = new ErrorCode(1_100_000_096, "调拨单号已存在（含已删除记录，暂不可复用）");
+    ErrorCode TRANSFER_STATUS_INVALID = new ErrorCode(1_100_000_097, "库存调拨单当前状态不允许该操作");
+    ErrorCode TRANSFER_STATUS_CHANGED = new ErrorCode(1_100_000_098, "库存调拨单状态已变更（可能被并发操作），请刷新后重试");
+    ErrorCode TRANSFER_ITEM_EMPTY = new ErrorCode(1_100_000_099, "调拨明细不能为空");
+    ErrorCode TRANSFER_QUANTITY_INVALID = new ErrorCode(1_100_000_100, "调拨数量必须大于 0");
+    ErrorCode TRANSFER_WAREHOUSE_SAME = new ErrorCode(1_100_000_101, "调出仓库与调入仓库不能相同");
+    ErrorCode TRANSFER_LOCATION_WAREHOUSE_MISMATCH = new ErrorCode(1_100_000_102, "调出/调入库位不属于所选仓库");
+
+    ErrorCode CHECK_NOT_EXISTS = new ErrorCode(1_100_000_103, "库存盘点单不存在");
+    ErrorCode CHECK_NO_DUPLICATE = new ErrorCode(1_100_000_104, "盘点单号已存在（含已删除记录，暂不可复用）");
+    ErrorCode CHECK_STATUS_INVALID = new ErrorCode(1_100_000_105, "库存盘点单当前状态不允许该操作");
+    ErrorCode CHECK_STATUS_CHANGED = new ErrorCode(1_100_000_106, "库存盘点单状态已变更（可能被并发操作），请刷新后重试");
+    ErrorCode CHECK_ITEM_EMPTY = new ErrorCode(1_100_000_107, "盘点明细不能为空");
+    ErrorCode CHECK_ACTUAL_QUANTITY_INVALID = new ErrorCode(1_100_000_108, "实盘数量不能为负");
+    ErrorCode CHECK_WAREHOUSE_NOT_PRODUCT = new ErrorCode(1_100_000_109, "盘点仓库类型非法（须为产品库 PRODUCT）");
+
 }
