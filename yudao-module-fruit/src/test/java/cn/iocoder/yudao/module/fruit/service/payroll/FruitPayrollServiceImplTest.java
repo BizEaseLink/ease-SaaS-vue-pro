@@ -157,26 +157,25 @@ public class FruitPayrollServiceImplTest extends BaseDbUnitTest {
     @Test
     public void testCreatePayroll_deductionInvalidType() {
         // M1 收口：扣款类型非法，拒绝且不落库
-        FruitPayrollSaveReqVO reqVO = buildSaveReqVOWithDeduction("FOO", "MONTHLY", null, "10.00");
+        FruitPayrollSaveReqVO reqVO = buildSaveReqVOWithDeduction("FOO", 100L, "午餐", "10.00");
         stubValidCreateDetail();
 
         assertServiceException(() -> payrollService.createPayroll(reqVO), PAYROLL_DEDUCT_TYPE_INVALID);
     }
 
     @Test
-    public void testCreatePayroll_singleMissingTargetDate() {
-        // M1 收口：SINGLE 范围未填目标日期，拒绝（D20）
-        FruitPayrollSaveReqVO reqVO = buildSaveReqVOWithDeduction("DEDUCTION", "SINGLE", null, "10.00");
+    public void testCreatePayroll_deductionMissingEmployee() {
+        // 扣款员工编号为空，拒绝
+        FruitPayrollSaveReqVO reqVO = buildSaveReqVOWithDeduction("DEDUCTION", null, "午餐", "10.00");
         stubValidCreateDetail();
 
-        assertServiceException(() -> payrollService.createPayroll(reqVO), PAYROLL_DEDUCT_SCOPE_INVALID);
+        assertServiceException(() -> payrollService.createPayroll(reqVO), PAYROLL_DEDUCT_EMPLOYEE_INVALID);
     }
 
     @Test
-    public void testCreatePayroll_deductionValidSingle() {
-        // 场景：SINGLE 扣款带目标日期，放行（金额计入扣款合计）
-        FruitPayrollSaveReqVO reqVO = buildSaveReqVOWithDeduction("DEDUCTION", "SINGLE",
-                LocalDate.of(2026, 12, 10), "10.00");
+    public void testCreatePayroll_deductionValid() {
+        // 场景：合法扣款按员工落库，金额计入扣款合计
+        FruitPayrollSaveReqVO reqVO = buildSaveReqVOWithDeduction("DEDUCTION", 100L, "午餐", "10.00");
         stubValidCreateDetail();
         when(codeRuleService.createCodeUnique(eq(CodeRuleBizTypeEnum.PAYROLL.getBizType()), any()))
                 .thenReturn("PY20261215001");
@@ -286,13 +285,13 @@ public class FruitPayrollServiceImplTest extends BaseDbUnitTest {
         return reqVO;
     }
 
-    private FruitPayrollSaveReqVO buildSaveReqVOWithDeduction(String type, String scopeType,
-                                                               LocalDate targetDate, String amount) {
+    private FruitPayrollSaveReqVO buildSaveReqVOWithDeduction(String type, Long employeeId,
+                                                               String itemName, String amount) {
         FruitPayrollSaveReqVO reqVO = buildSaveReqVO();
         FruitPayrollDeductionSaveReqVO deduction = new FruitPayrollDeductionSaveReqVO();
         deduction.setType(type);
-        deduction.setScopeType(scopeType);
-        deduction.setTargetDate(targetDate);
+        deduction.setEmployeeId(employeeId);
+        deduction.setItemName(itemName);
         deduction.setAmount(new BigDecimal(amount));
         reqVO.setDeductions(Collections.singletonList(deduction));
         return reqVO;

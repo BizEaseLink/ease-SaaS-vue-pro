@@ -6,7 +6,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 
 @Schema(description = "管理后台 - 工资扣款/补助 Response VO")
 @Data
@@ -18,10 +17,10 @@ public class FruitPayrollDeductionRespVO {
     private Long payrollId;
     @Schema(description = "类型（DEDUCTION/SUBSIDY）")
     private String type;
-    @Schema(description = "范围（MONTHLY/SINGLE）")
-    private String scopeType;
-    @Schema(description = "单笔目标日期")
-    private LocalDate targetDate;
+    @Schema(description = "员工编号")
+    private Long employeeId;
+    @Schema(description = "扣款/补助项名称")
+    private String itemName;
     @Schema(description = "金额")
     @JsonSerialize(using = ToStringSerializer.class)
     private BigDecimal amount;

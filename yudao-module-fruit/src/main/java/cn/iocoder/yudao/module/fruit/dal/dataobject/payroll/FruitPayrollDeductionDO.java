@@ -2,7 +2,6 @@ package cn.iocoder.yudao.module.fruit.dal.dataobject.payroll;
 
 import lombok.*;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import com.baomidou.mybatisplus.annotation.*;
 import cn.iocoder.yudao.framework.tenant.core.db.TenantBaseDO;
 
@@ -25,10 +24,10 @@ public class FruitPayrollDeductionDO extends TenantBaseDO {
     private Long payrollId;
     /** 类型（DEDUCTION 扣款 / SUBSIDY 补助） */
     private String type;
-    /** 范围（MONTHLY 按月固定 / SINGLE 单笔临时） */
-    private String scopeType;
-    /** 单笔目标日期（SINGLE 用，MONTHLY 可空） */
-    private LocalDate targetDate;
+    /** 员工编号（0=全部员工，实际按员工逐行落库） */
+    private Long employeeId;
+    /** 扣款/补助项名称（如午餐扣款、交通补助） */
+    private String itemName;
     /** 金额（正数） */
     private BigDecimal amount;
     /** 原因 */

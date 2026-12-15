@@ -48,8 +48,6 @@ public class FruitPayrollServiceImpl implements FruitPayrollService {
     private static final String SETTLING_SETTLED = "SETTLED";
     private static final String DEDUCT_TYPE = "DEDUCTION";
     private static final String SUBSIDY_TYPE = "SUBSIDY";
-    private static final String SCOPE_MONTHLY = "MONTHLY";
-    private static final String SCOPE_SINGLE = "SINGLE";
 
     @Resource
     private FruitPayrollMapper payrollMapper;
@@ -156,12 +154,9 @@ public class FruitPayrollServiceImpl implements FruitPayrollService {
                 if (!DEDUCT_TYPE.equals(dedReq.getType()) && !SUBSIDY_TYPE.equals(dedReq.getType())) {
                     throw exception(PAYROLL_DEDUCT_TYPE_INVALID);
                 }
-                // 范围枚举校验 + SINGLE 必填目标日期（D20）
-                if (!SCOPE_MONTHLY.equals(dedReq.getScopeType()) && !SCOPE_SINGLE.equals(dedReq.getScopeType())) {
-                    throw exception(PAYROLL_DEDUCT_SCOPE_INVALID);
-                }
-                if (SCOPE_SINGLE.equals(dedReq.getScopeType()) && dedReq.getTargetDate() == null) {
-                    throw exception(PAYROLL_DEDUCT_SCOPE_INVALID);
+                // 员工编号校验（扣款/补助按员工逐行落库）
+                if (dedReq.getEmployeeId() == null) {
+                    throw exception(PAYROLL_DEDUCT_EMPLOYEE_INVALID);
                 }
                 if (DEDUCT_TYPE.equals(dedReq.getType())) {
                     deductionAmount = deductionAmount.add(dedReq.getAmount());

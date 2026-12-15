@@ -130,7 +130,7 @@ public interface ErrorCodeConstants {
     ErrorCode PAYROLL_ADJUSTMENT_TYPE_INVALID = new ErrorCode(1_100_000_072, "调整单类型非法（须为 SUPPLEMENT 补差或 REVERSE 冲销）");
     ErrorCode PAYROLL_PERIOD_INVALID = new ErrorCode(1_100_000_073, "结算区间不合法：起止不能为空且起始不得晚于结束");
     ErrorCode PAYROLL_DEDUCT_TYPE_INVALID = new ErrorCode(1_100_000_074, "扣款/补助类型非法（须为 DEDUCTION 扣款或 SUBSIDY 补助）");
-    ErrorCode PAYROLL_DEDUCT_SCOPE_INVALID = new ErrorCode(1_100_000_075, "扣款/补助范围非法（须为 MONTHLY 按月或 SINGLE 单笔，单笔须填目标日期）");
+    ErrorCode PAYROLL_DEDUCT_EMPLOYEE_INVALID = new ErrorCode(1_100_000_077, "扣款/补助员工编号不能为空");
     ErrorCode PAYROLL_ADJUSTMENT_AMOUNT_INVALID = new ErrorCode(1_100_000_076, "冲销调整额必须为负数");
 
 }
