@@ -124,7 +124,9 @@ public class FruitPayrollServiceImpl implements FruitPayrollService {
             ProductionRecordDO record = recordMap.get(ld.getProductionRecordId());
             BigDecimal unitPrice = detailReq.getOverrideUnitPrice() != null
                     ? detailReq.getOverrideUnitPrice() : ld.getUnitPrice();
-            BigDecimal amount = calcAmount(ld.getQuantity(), unitPrice);
+            BigDecimal quantity = detailReq.getOverrideQuantity() != null
+                    ? detailReq.getOverrideQuantity() : ld.getQuantity();
+            BigDecimal amount = calcAmount(quantity, unitPrice);
             totalAmount = totalAmount.add(amount);
 
             FruitPayrollDetailDO detailDO = new FruitPayrollDetailDO();
@@ -134,7 +136,7 @@ public class FruitPayrollServiceImpl implements FruitPayrollService {
             detailDO.setFruitTypeId(record.getFruitTypeId());
             detailDO.setProcessTypeId(ld.getProcessTypeId());
             detailDO.setProductionDate(record.getProductionDate());
-            detailDO.setQuantity(ld.getQuantity());
+            detailDO.setQuantity(quantity);
             detailDO.setUnitPrice(unitPrice);
             detailDO.setAmount(amount);
             detailDO.setRemark(detailReq.getRemark());

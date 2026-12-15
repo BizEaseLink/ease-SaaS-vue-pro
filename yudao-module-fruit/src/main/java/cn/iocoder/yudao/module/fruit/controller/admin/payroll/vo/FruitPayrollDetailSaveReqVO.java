@@ -22,6 +22,11 @@ public class FruitPayrollDetailSaveReqVO {
     @Digits(integer = 8, fraction = 4, message = "单价整数位不超过 8 位、小数位不超过 4 位")
     @JsonSerialize(using = ToStringSerializer.class)
     private BigDecimal overrideUnitPrice;
+    @Schema(description = "逐条覆盖实际数量（空则取快照数量）")
+    @DecimalMin(value = "0", message = "数量不能为负")
+    @Digits(integer = 10, fraction = 3, message = "数量整数位不超过 10 位、小数位不超过 3 位")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private BigDecimal overrideQuantity;
     @Schema(description = "备注")
     private String remark;
 

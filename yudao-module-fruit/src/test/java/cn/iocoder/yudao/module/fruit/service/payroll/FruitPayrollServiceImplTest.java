@@ -191,6 +191,32 @@ public class FruitPayrollServiceImplTest extends BaseDbUnitTest {
                 new BigDecimal("40.00").compareTo(obj.getNetAmount()) == 0));
     }
 
+    @Test
+    public void testCreatePayroll_overrideQuantity() {
+        // 场景：详情弹窗覆盖数量，金额按覆盖数量重算，快照落库覆盖后数量
+        FruitPayrollSaveReqVO reqVO = buildSaveReqVO();
+        reqVO.getDetails().get(0).setOverrideQuantity(new BigDecimal("8.000"));
+        stubValidCreateDetail();
+        when(codeRuleService.createCodeUnique(eq(CodeRuleBizTypeEnum.PAYROLL.getBizType()), any()))
+                .thenReturn("PY20261215001");
+        doAnswer(inv -> {
+            FruitPayrollDO obj = inv.getArgument(0);
+            obj.setId(999L);
+            return 1;
+        }).when(payrollMapper).insert(any(FruitPayrollDO.class));
+
+        payrollService.createPayroll(reqVO);
+
+        // 覆盖数量 8 × 单价 5 = 40.00，而非原始 10 × 5 = 50.00
+        verify(payrollMapper).insert(argThat((FruitPayrollDO obj) ->
+                new BigDecimal("40.00").compareTo(obj.getTotalAmount()) == 0));
+        verify(detailMapper).insert(argThat((FruitPayrollDetailDO obj) ->
+                obj.getPayrollId() == 999L
+                        && obj.getProductionLaborDetailId() == 100L
+                        && new BigDecimal("8.000").compareTo(obj.getQuantity()) == 0
+                        && new BigDecimal("40.00").compareTo(obj.getAmount()) == 0));
+    }
+
     // ==================== confirm ====================
 
     @Test
