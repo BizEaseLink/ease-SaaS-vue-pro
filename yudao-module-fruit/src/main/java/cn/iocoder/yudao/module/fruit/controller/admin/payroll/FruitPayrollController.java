@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.security.core.service.SecurityFrameworkService;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 import cn.iocoder.yudao.module.fruit.controller.admin.payroll.vo.*;
@@ -33,10 +34,14 @@ import cn.iocoder.yudao.module.fruit.util.BasicDataNameAssembler;
 @Validated
 public class FruitPayrollController {
 
+    private static final String PERM_QUERY_AMOUNT = "fruit:payroll:query-amount";
+
     @Resource
     private FruitPayrollService payrollService;
     @Resource
     private BasicDataNameAssembler nameAssembler;
+    @Resource
+    private SecurityFrameworkService securityFrameworkService;
 
     @GetMapping("/page")
     @Operation(summary = "获得工资结算单分页（不含金额，金额见 page-amount）")
@@ -77,31 +82,35 @@ public class FruitPayrollController {
     }
 
     @GetMapping("/details")
-    @Operation(summary = "获得结算明细快照列表")
+    @Operation(summary = "获得结算明细快照列表（无 query-amount 权限时金额置空，INV-17）")
     @Parameter(name = "payrollId", description = "结算单编号", required = true)
     @PreAuthorize("@ss.hasPermission('fruit:payroll:query')")
     public CommonResult<List<FruitPayrollDetailRespVO>> getPayrollDetails(@RequestParam("payrollId") Long payrollId) {
         List<FruitPayrollDetailDO> details = payrollService.getPayrollDetails(payrollId);
         List<FruitPayrollDetailRespVO> list = BeanUtils.toBean(details, FruitPayrollDetailRespVO.class);
         fillDetailNames(list);
+        stripDetailAmountsIfNoAmountPerm(list);
         return success(list);
     }
 
     @GetMapping("/deductions")
-    @Operation(summary = "获得扣款/补助列表")
+    @Operation(summary = "获得扣款/补助列表（无 query-amount 权限时金额置空，INV-17）")
     @Parameter(name = "payrollId", description = "结算单编号", required = true)
     @PreAuthorize("@ss.hasPermission('fruit:payroll:query')")
     public CommonResult<List<FruitPayrollDeductionRespVO>> getPayrollDeductions(@RequestParam("payrollId") Long payrollId) {
         List<FruitPayrollDeductionDO> deductions = payrollService.getPayrollDeductions(payrollId);
-        return success(BeanUtils.toBean(deductions, FruitPayrollDeductionRespVO.class));
+        List<FruitPayrollDeductionRespVO> list = BeanUtils.toBean(deductions, FruitPayrollDeductionRespVO.class);
+        stripDeductionAmountsIfNoAmountPerm(list);
+        return success(list);
     }
 
     @PostMapping("/preview")
-    @Operation(summary = "预览：按区间带出 UNSETTLED 计件明细（不锁定）")
+    @Operation(summary = "预览：按区间带出 UNSETTLED 计件明细（不锁定；无 query-amount 权限时金额置空，INV-17）")
     @PreAuthorize("@ss.hasPermission('fruit:payroll:query')")
     public CommonResult<List<FruitPayrollPreviewRespVO>> previewPayroll(@Valid @RequestBody FruitPayrollPreviewReqVO previewReqVO) {
         List<FruitPayrollPreviewRespVO> list = payrollService.previewPayroll(previewReqVO);
         fillPreviewNames(list);
+        stripPreviewAmountsIfNoAmountPerm(list);
         return success(list);
     }
 
@@ -150,6 +159,39 @@ public class FruitPayrollController {
         if (list != null) {
             list.forEach(this::stripAmounts);
         }
+    }
+
+    // ==================== INV-17：无 query-amount 权限时，明细/扣款/预览端点金额置空 ====================
+
+    private void stripDetailAmountsIfNoAmountPerm(List<FruitPayrollDetailRespVO> list) {
+        if (list == null || list.isEmpty() || hasAmountPerm()) {
+            return;
+        }
+        list.forEach(vo -> {
+            vo.setAmount(null);
+            vo.setUnitPrice(null);
+        });
+    }
+
+    private void stripDeductionAmountsIfNoAmountPerm(List<FruitPayrollDeductionRespVO> list) {
+        if (list == null || list.isEmpty() || hasAmountPerm()) {
+            return;
+        }
+        list.forEach(vo -> vo.setAmount(null));
+    }
+
+    private void stripPreviewAmountsIfNoAmountPerm(List<FruitPayrollPreviewRespVO> list) {
+        if (list == null || list.isEmpty() || hasAmountPerm()) {
+            return;
+        }
+        list.forEach(vo -> {
+            vo.setAmount(null);
+            vo.setUnitPrice(null);
+        });
+    }
+
+    private boolean hasAmountPerm() {
+        return securityFrameworkService.hasPermission(PERM_QUERY_AMOUNT);
     }
 
     private void fillPreviewNames(List<FruitPayrollPreviewRespVO> list) {
