@@ -16,6 +16,8 @@ public class FruitPayrollAdjustmentRespVO {
     private Long id;
     @Schema(description = "原结算单编号")
     private Long payrollId;
+    @Schema(description = "原结算单号")
+    private String payrollNo;
     @Schema(description = "类型（SUPPLEMENT 补差 / REVERSE 冲销）")
     private String type;
     @Schema(description = "调整额")

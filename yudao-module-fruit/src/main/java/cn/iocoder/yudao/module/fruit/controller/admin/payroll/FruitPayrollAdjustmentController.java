@@ -9,6 +9,8 @@ import io.swagger.v3.oas.annotations.Operation;
 
 import javax.validation.Valid;
 
+import java.util.List;
+
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -16,6 +18,7 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 import cn.iocoder.yudao.module.fruit.controller.admin.payroll.vo.*;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.payroll.FruitPayrollAdjustmentDO;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.payroll.FruitPayrollAdjustmentItemDO;
 import cn.iocoder.yudao.module.fruit.service.payroll.FruitPayrollAdjustmentService;
 
 @Tag(name = "管理后台 - 工资调整单")
@@ -40,6 +43,14 @@ public class FruitPayrollAdjustmentController {
     @PreAuthorize("@ss.hasPermission('fruit:payroll-adjustment:create')")
     public CommonResult<Long> createAdjustment(@Valid @RequestBody FruitPayrollAdjustmentSaveReqVO createReqVO) {
         return success(adjustmentService.createAdjustment(createReqVO));
+    }
+
+    @GetMapping("/list-by-payroll")
+    @Operation(summary = "获得某结算单下的全部补差明细（工资条展示用）")
+    @PreAuthorize("@ss.hasPermission('fruit:payroll-adjustment:query')")
+    public CommonResult<List<FruitPayrollAdjustmentItemRespVO>> getAdjustmentItemsByPayroll(@RequestParam("payrollId") Long payrollId) {
+        List<FruitPayrollAdjustmentItemDO> items = adjustmentService.getAdjustmentItemsByPayroll(payrollId);
+        return success(BeanUtils.toBean(items, FruitPayrollAdjustmentItemRespVO.class));
     }
 
 }

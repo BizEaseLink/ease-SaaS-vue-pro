@@ -132,5 +132,7 @@ public interface ErrorCodeConstants {
     ErrorCode PAYROLL_DEDUCT_TYPE_INVALID = new ErrorCode(1_100_000_074, "扣款/补助类型非法（须为 DEDUCTION 扣款或 SUBSIDY 补助）");
     ErrorCode PAYROLL_DEDUCT_EMPLOYEE_INVALID = new ErrorCode(1_100_000_077, "扣款/补助员工编号不能为空");
     ErrorCode PAYROLL_ADJUSTMENT_AMOUNT_INVALID = new ErrorCode(1_100_000_076, "冲销调整额必须为负数");
+    ErrorCode PAYROLL_ADJUSTMENT_ITEMS_EMPTY = new ErrorCode(1_100_000_078, "补差必须填写明细（扣款/补助项）");
+    ErrorCode PAYROLL_ADJUSTMENT_ITEM_TYPE_INVALID = new ErrorCode(1_100_000_079, "补差明细类型非法（须为 DEDUCTION 扣款或 SUBSIDY 补助）");
 
 }
