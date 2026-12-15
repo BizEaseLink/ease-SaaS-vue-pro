@@ -153,6 +153,8 @@ public interface ErrorCodeConstants {
     ErrorCode OUTBOUND_ITEM_EMPTY = new ErrorCode(1_100_000_092, "出库明细不能为空");
     ErrorCode OUTBOUND_QUANTITY_INVALID = new ErrorCode(1_100_000_093, "出库数量必须大于 0");
     ErrorCode OUTBOUND_BATCH_NOT_FOUND = new ErrorCode(1_100_000_094, "出库候选批次不存在或不可用");
+    ErrorCode OUTBOUND_WAREHOUSE_NOT_PRODUCT = new ErrorCode(1_100_000_110, "成品出库仓库类型非法（须为产品库 PRODUCT）");
+    ErrorCode OUTBOUND_ITEM_DUPLICATE = new ErrorCode(1_100_000_111, "同一出库单内产品+批次重复，请合并明细");
 
     ErrorCode TRANSFER_NOT_EXISTS = new ErrorCode(1_100_000_095, "库存调拨单不存在");
     ErrorCode TRANSFER_NO_DUPLICATE = new ErrorCode(1_100_000_096, "调拨单号已存在（含已删除记录，暂不可复用）");

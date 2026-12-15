@@ -7,6 +7,7 @@ import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.module.fruit.controller.admin.inventory.vo.inbound.ProductInboundPageReqVO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.inventory.inbound.ProductInboundDO;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.inventory.outbound.BatchInboundTimeDO;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -48,5 +49,15 @@ public interface ProductInboundMapper extends BaseMapperX<ProductInboundDO> {
                 .eq(ProductInboundDO::getId, id)
                 .eq(ProductInboundDO::getStatus, expectedStatus));
     }
+
+    /**
+     * 查询指定批次集合中每个批次的最早入库时间（仅 CONFIRMED，FIFO 排序键，D25）
+     * 租户拦截器自动追加 tenant_id 条件
+     */
+    @org.apache.ibatis.annotations.Select("<script>SELECT batch_id, MIN(inbound_time) AS inbound_time "
+            + "FROM fruit_product_inbound WHERE status = 'CONFIRMED' AND deleted = 0 "
+            + "AND batch_id IN <foreach collection='batchIds' item='id' open='(' separator=',' close=')'>#{id}</foreach> "
+            + "GROUP BY batch_id</script>")
+    List<BatchInboundTimeDO> selectEarliestInboundTimeByBatchIds(@Param("batchIds") Collection<Long> batchIds);
 
 }

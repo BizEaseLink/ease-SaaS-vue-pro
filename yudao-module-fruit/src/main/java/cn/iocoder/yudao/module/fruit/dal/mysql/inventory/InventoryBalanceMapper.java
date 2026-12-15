@@ -90,4 +90,15 @@ public interface InventoryBalanceMapper extends BaseMapperX<InventoryBalanceDO> 
             + "GROUP BY product_id, batch_id, warehouse_id, location_id")
     List<InventoryBalanceDO> selectBalanceFromTransactions(@Param("tenantId") Long tenantId);
 
+    /**
+     * 查询某产品在指定仓库/库位下所有可用（quantity>0）的余额行，用于 FIFO 候选批次（D25）
+     */
+    default List<InventoryBalanceDO> selectPositiveBalanceByProduct(Long productId, Long warehouseId, Long locationId) {
+        return selectList(new LambdaQueryWrapperX<InventoryBalanceDO>()
+                .eqIfPresent(InventoryBalanceDO::getWarehouseId, warehouseId)
+                .eqIfPresent(InventoryBalanceDO::getLocationId, locationId)
+                .eq(InventoryBalanceDO::getProductId, productId)
+                .gt(InventoryBalanceDO::getQuantity, BigDecimal.ZERO));
+    }
+
 }
