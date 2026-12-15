@@ -9,6 +9,7 @@
 -- 3. production-labor-detail 已有菜单（阶段3），补 summary 权限点
 -- 4. 权限标识与 Controller @PreAuthorize 及前端 v-hasPermi 逐字对齐（KP-7）
 -- 5. 父菜单按 path 定位，重放安全
+-- 6. 新建结算页走列表页按钮隐藏路由（remaining.ts 已注册），不建可见菜单，避免侧栏双入口
 -- =============================================================
 
 -- ------------------------------------------------------------
@@ -24,9 +25,9 @@ INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `p
 ('结算单确认', 'fruit:payroll:confirm', 3, 4, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev'),
 ('结算单反确认', 'fruit:payroll:cancel', 3, 5, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
 
--- 新建/编辑结算页路由菜单（type=2 可导航菜单，挂 fruit:payroll:create 权限，供前端 /fruit/payroll/create 跳转）
-INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`)
-VALUES ('新建结算', 'fruit:payroll:create', 2, 6, @parentId, 'create', '', 'fruit/payroll/create', 'PayrollCreate', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+-- 新建/编辑结算页不建可见菜单：前端 /fruit/payroll/create 已注册为隐藏路由（remaining.ts），
+-- 由列表页「新建结算」按钮触发进入，与阶段 2/3 验收单/生产批次模式一致。
+-- 此前误建的 type=2「新建结算」菜单（库中 id=25650）需按文件末尾清理段删除。
 
 -- ------------------------------------------------------------
 -- 菜单：工资调整单
@@ -50,3 +51,13 @@ INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `p
 -- DELETE FROM `system_menu` WHERE `permission` LIKE 'fruit:payroll-adjustment:%' OR `permission` LIKE 'fruit:payroll:%';
 -- SET @topId := (SELECT id FROM system_menu WHERE path = '/fruit' AND type = 1 AND deleted = 0 LIMIT 1);
 -- DELETE FROM `system_menu` WHERE `parent_id` = @topId AND `type` = 2 AND `sort` IN (17, 18) AND `creator` = 'backend-dev';
+
+-- ============================================================
+-- 清理：删除已落库的「新建结算」可见菜单（2026-12-15 误建，库中 id=25650）
+-- 该菜单为叶子节点无子节点，直接删除；新建结算改走列表页按钮隐藏路由
+-- 执行方式（二选一）：
+-- DELETE FROM `system_menu` WHERE id = 25650;
+-- 或按路径+父菜单定位（id 未知时）：
+-- SET @payrollParentId := (SELECT id FROM system_menu WHERE path = 'payroll' AND type = 2 AND deleted = 0 LIMIT 1);
+-- DELETE FROM `system_menu` WHERE parent_id = @payrollParentId AND path = 'create' AND type = 2;
+-- ============================================================
