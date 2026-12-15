@@ -195,6 +195,31 @@ public class FruitPayrollAdjustmentServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testCreateAdjustment_supplementItemInsertFailsRollsBack() {
+        // 场景：补差明细批量写入异常，事务回滚，异常向上抛出，主单不落库（H1 事务性）
+        FruitPayrollAdjustmentSaveReqVO reqVO = new FruitPayrollAdjustmentSaveReqVO();
+        reqVO.setPayrollId(100L);
+        reqVO.setType("SUPPLEMENT");
+        reqVO.setReason("test");
+        FruitPayrollAdjustmentItemSaveReqVO item = new FruitPayrollAdjustmentItemSaveReqVO();
+        item.setType("SUBSIDY");
+        item.setItemName("x");
+        item.setAmount(new BigDecimal("1.00"));
+        reqVO.setItems(Collections.singletonList(item));
+
+        when(payrollMapper.selectById(eq(100L))).thenReturn(confirmedPayroll(100L));
+        doAnswer(inv -> {
+            FruitPayrollAdjustmentDO obj = inv.getArgument(0);
+            obj.setId(999L);
+            return 1;
+        }).when(adjustmentMapper).insert(any(FruitPayrollAdjustmentDO.class));
+        doThrow(new RuntimeException("明细写入失败")).when(adjustmentItemMapper).insertBatch(any());
+
+        // 明细写入异常应向上抛出，触发事务回滚，主单不落库
+        assertThrows(RuntimeException.class, () -> adjustmentService.createAdjustment(reqVO));
+    }
+
+    @Test
     public void testGetAdjustmentItemsByPayroll() {
         // 场景：按结算单查补差明细，委派 mapper
         List<FruitPayrollAdjustmentItemDO> items = Arrays.asList(

@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.fruit.service.payroll;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import javax.annotation.Resource;
@@ -49,6 +50,7 @@ public class FruitPayrollAdjustmentServiceImpl implements FruitPayrollAdjustment
     private FruitPayrollMapper payrollMapper;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long createAdjustment(FruitPayrollAdjustmentSaveReqVO createReqVO) {
         // 校验类型合法
         if (!ADJUST_SUPPLEMENT.equals(createReqVO.getType()) && !ADJUST_REVERSE.equals(createReqVO.getType())) {
