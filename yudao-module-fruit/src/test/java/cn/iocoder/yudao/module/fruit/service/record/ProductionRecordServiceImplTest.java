@@ -235,6 +235,21 @@ public class ProductionRecordServiceImplTest extends BaseDbUnitTest {
         assertServiceException(() -> recordService.cancelRecord(record.getId()), RECORD_STATUS_INVALID);
     }
 
+    @Test
+    public void testCancelRecord_batchClosed() {
+        // LOW-2 收口：批次已关闭则拒绝反确认生产记录
+        ProductionRecordDO record = buildDraftRecord();
+        record.setStatus("CONFIRMED");
+        when(recordMapper.selectById(eq(record.getId()))).thenReturn(record);
+        ProductionBatchDO closedBatch = new ProductionBatchDO();
+        closedBatch.setId(record.getProductionBatchId());
+        closedBatch.setStatus("CLOSED");
+        when(batchMapper.selectById(eq(record.getProductionBatchId()))).thenReturn(closedBatch);
+
+        assertServiceException(() -> recordService.cancelRecord(record.getId()),
+                PAYROLL_CANCEL_BATCH_CLOSED);
+    }
+
     private ProductionRecordDO buildDraftRecord() {
         ProductionRecordDO record = new ProductionRecordDO();
         record.setId(randomLongId());

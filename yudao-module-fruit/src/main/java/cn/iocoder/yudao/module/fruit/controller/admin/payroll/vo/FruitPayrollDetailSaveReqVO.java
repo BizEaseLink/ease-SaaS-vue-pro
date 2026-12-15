@@ -1,0 +1,24 @@
+package cn.iocoder.yudao.module.fruit.controller.admin.payroll.vo;
+
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import javax.validation.constraints.NotNull;
+import java.math.BigDecimal;
+
+@Schema(description = "管理后台 - 工资结算明细项 Request VO")
+@Data
+public class FruitPayrollDetailSaveReqVO {
+
+    @Schema(description = "计件明细编号", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "计件明细编号不能为空")
+    private Long productionLaborDetailId;
+    @Schema(description = "逐条覆盖实际单价（元/kg，空则取快照单价）")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private BigDecimal overrideUnitPrice;
+    @Schema(description = "备注")
+    private String remark;
+
+}

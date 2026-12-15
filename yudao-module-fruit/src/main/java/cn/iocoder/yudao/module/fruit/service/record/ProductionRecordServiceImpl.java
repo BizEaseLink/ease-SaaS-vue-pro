@@ -16,6 +16,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.fruit.controller.admin.inventory.vo.InventoryChangeReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.record.vo.ProductionRecordPageReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.record.vo.ProductionRecordSaveReqVO;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.batch.ProductionBatchDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.record.ProductionLaborDetailDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.record.ProductionRecordDO;
 import cn.iocoder.yudao.module.fruit.dal.mysql.record.ProductionLaborDetailMapper;
@@ -164,6 +165,11 @@ public class ProductionRecordServiceImpl implements ProductionRecordService {
         if (!STATUS_CONFIRMED.equals(record.getStatus())) {
             throw exception(RECORD_STATUS_INVALID);
         }
+        // LOW-2 收口：批次已关闭则拒绝反确认（批次关闭后不再允许冲回投入）
+        ProductionBatchDO batch = batchMapper.selectById(record.getProductionBatchId());
+        if (batch != null && !"OPEN".equals(batch.getStatus())) {
+            throw exception(PAYROLL_CANCEL_BATCH_CLOSED);
+        }
         // 冲回投入流水（正数，ADJUST，只写流水不写余额）
         inventoryService.writeTransaction(buildInputChange(record, TX_TYPE_ADJUST));
         // 回退批次最近生产日期：重算该批次 CONFIRMED 记录最大生产日期（INV-13）
@@ -255,7 +261,7 @@ public class ProductionRecordServiceImpl implements ProductionRecordService {
     }
 
     private void validateBatchOpen(Long batchId) {
-        cn.iocoder.yudao.module.fruit.dal.dataobject.batch.ProductionBatchDO batch = batchMapper.selectById(batchId);
+        ProductionBatchDO batch = batchMapper.selectById(batchId);
         if (batch == null) {
             throw exception(BATCH_NOT_EXISTS);
         }
@@ -265,7 +271,7 @@ public class ProductionRecordServiceImpl implements ProductionRecordService {
     }
 
     private void validateFruitTypeMatchesBatch(Long batchId, Long fruitTypeId) {
-        cn.iocoder.yudao.module.fruit.dal.dataobject.batch.ProductionBatchDO batch = batchMapper.selectById(batchId);
+        ProductionBatchDO batch = batchMapper.selectById(batchId);
         if (!fruitTypeId.equals(batch.getFruitTypeId())) {
             throw exception(RECORD_FRUIT_TYPE_MISMATCH);
         }

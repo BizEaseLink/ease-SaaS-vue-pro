@@ -116,4 +116,18 @@ public interface ErrorCodeConstants {
     ErrorCode RECORD_PIECEWORK_QTY_INVALID = new ErrorCode(1_100_000_059, "去皮去心计件数量必须大于 0");
     ErrorCode RECORD_FRUIT_TYPE_MISMATCH = new ErrorCode(1_100_000_060, "生产记录品种与批次品种不一致");
 
+    // ========== 工资结算（阶段 4，BE-4） ==========
+    ErrorCode PAYROLL_NOT_EXISTS = new ErrorCode(1_100_000_061, "工资结算单不存在");
+    ErrorCode PAYROLL_NO_DUPLICATE = new ErrorCode(1_100_000_062, "结算单号已存在（含已删除记录，暂不可复用）");
+    ErrorCode PAYROLL_STATUS_INVALID = new ErrorCode(1_100_000_063, "工资结算单当前状态不允许该操作");
+    ErrorCode PAYROLL_STATUS_CHANGED = new ErrorCode(1_100_000_064, "工资结算单状态已变更（可能被并发操作），请刷新后重试");
+    ErrorCode PAYROLL_DETAIL_EMPTY = new ErrorCode(1_100_000_065, "结算明细不能为空");
+    ErrorCode PAYROLL_DETAIL_ALREADY_SETTLED = new ErrorCode(1_100_000_066, "部分计件明细已结算，不可重复结算");
+    ErrorCode PAYROLL_LABOR_DETAIL_NOT_FOUND = new ErrorCode(1_100_000_067, "计件明细不存在");
+    ErrorCode PAYROLL_LABOR_DETAIL_SETTLED_IMMUTABLE = new ErrorCode(1_100_000_068, "已结算的计件明细不可修改");
+    ErrorCode PAYROLL_CANCEL_BATCH_CLOSED = new ErrorCode(1_100_000_069, "反确认失败：关联生产批次已关闭，不可反确认生产记录");
+    ErrorCode PAYROLL_ADJUSTMENT_NOT_CONFIRMED = new ErrorCode(1_100_000_070, "调整单只能针对已确认的工资结算单");
+    ErrorCode PAYROLL_DEDUCT_AMOUNT_INVALID = new ErrorCode(1_100_000_071, "扣款/补助金额必须大于 0");
+    ErrorCode PAYROLL_ADJUSTMENT_TYPE_INVALID = new ErrorCode(1_100_000_072, "调整单类型非法（须为 SUPPLEMENT 补差或 REVERSE 冲销）");
+
 }
