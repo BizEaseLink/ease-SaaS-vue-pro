@@ -22,6 +22,7 @@ public interface InventoryTransactionMapper extends BaseMapperX<InventoryTransac
     default PageResult<InventoryTransactionDO> selectPage(InventoryTransactionPageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<InventoryTransactionDO>()
                 .eqIfPresent(InventoryTransactionDO::getBizType, reqVO.getBizType())
+                .eqIfPresent(InventoryTransactionDO::getTransactionType, reqVO.getTransactionType())
                 .eqIfPresent(InventoryTransactionDO::getSourceType, reqVO.getSourceType())
                 .eqIfPresent(InventoryTransactionDO::getSourceId, reqVO.getSourceId())
                 .eqIfPresent(InventoryTransactionDO::getProductId, reqVO.getProductId())

@@ -3,8 +3,10 @@ package cn.iocoder.yudao.module.fruit.dal.mysql.inventory;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.module.fruit.controller.admin.inventory.vo.InventoryBalancePageReqVO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.inventory.InventoryBalanceDO;
+import cn.hutool.core.util.StrUtil;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -24,12 +26,25 @@ import java.util.List;
 public interface InventoryBalanceMapper extends BaseMapperX<InventoryBalanceDO> {
 
     default PageResult<InventoryBalanceDO> selectPage(InventoryBalancePageReqVO reqVO) {
-        return selectPage(reqVO, new LambdaQueryWrapperX<InventoryBalanceDO>()
+        LambdaQueryWrapperX<InventoryBalanceDO> wrapper = new LambdaQueryWrapperX<InventoryBalanceDO>()
                 .eqIfPresent(InventoryBalanceDO::getProductId, reqVO.getProductId())
                 .eqIfPresent(InventoryBalanceDO::getBatchId, reqVO.getBatchId())
                 .eqIfPresent(InventoryBalanceDO::getWarehouseId, reqVO.getWarehouseId())
                 .eqIfPresent(InventoryBalanceDO::getLocationId, reqVO.getLocationId())
-                .orderByDesc(InventoryBalanceDO::getId));
+                .orderByDesc(InventoryBalanceDO::getId);
+        // 仓库类型过滤：余额表无 type 列，子查询 fruit_warehouse（显式带 tenant_id 防跨租户）
+        if (StrUtil.isNotBlank(reqVO.getWarehouseType())) {
+            Long tenantId = TenantContextHolder.getRequiredTenantId();
+            wrapper.apply("warehouse_id IN (SELECT id FROM fruit_warehouse WHERE type = {0} AND deleted = 0 AND tenant_id = {1})",
+                    reqVO.getWarehouseType(), tenantId);
+        }
+        // 产品分类过滤：余额表无 category 列，子查询 fruit_product（显式带 tenant_id 防跨租户）
+        if (StrUtil.isNotBlank(reqVO.getProductCategory())) {
+            Long tenantId = TenantContextHolder.getRequiredTenantId();
+            wrapper.apply("product_id IN (SELECT id FROM fruit_product WHERE category = {0} AND deleted = 0 AND tenant_id = {1})",
+                    reqVO.getProductCategory(), tenantId);
+        }
+        return selectPage(reqVO, wrapper);
     }
 
     /**

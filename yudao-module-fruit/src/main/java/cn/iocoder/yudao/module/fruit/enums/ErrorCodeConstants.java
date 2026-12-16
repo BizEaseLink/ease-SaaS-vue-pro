@@ -165,6 +165,7 @@ public interface ErrorCodeConstants {
     ErrorCode TRANSFER_WAREHOUSE_SAME = new ErrorCode(1_100_000_101, "调出仓库与调入仓库不能相同");
     ErrorCode TRANSFER_LOCATION_WAREHOUSE_MISMATCH = new ErrorCode(1_100_000_102, "调出/调入库位不属于所选仓库");
     ErrorCode TRANSFER_ITEM_DUPLICATE = new ErrorCode(1_100_000_112, "同一调拨单内产品+批次重复，请合并明细");
+    ErrorCode TRANSFER_WAREHOUSE_NOT_PRODUCT = new ErrorCode(1_100_000_114, "调拨仓库类型非法（调出/调入仓库须为产品库 PRODUCT）");
 
     ErrorCode CHECK_NOT_EXISTS = new ErrorCode(1_100_000_103, "库存盘点单不存在");
     ErrorCode CHECK_NO_DUPLICATE = new ErrorCode(1_100_000_104, "盘点单号已存在（含已删除记录，暂不可复用）");

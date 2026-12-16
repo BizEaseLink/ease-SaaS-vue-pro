@@ -257,15 +257,21 @@ public class InventoryTransferServiceImpl implements InventoryTransferService {
         productService.validateProductCategories(productIds, ALLOWED_CATEGORIES_FINISHED);
     }
 
-    /** 调出/调入仓库对校验：仓库存在、调出≠调入、调出/调入库位归属对应仓库 */
+    /** 调出/调入仓库对校验：仓库存在、类型 PRODUCT、调出≠调入、调出/调入库位归属对应仓库 */
     private void validateWarehousePair(InventoryTransferSaveReqVO reqVO) {
         Long fromWarehouseId = reqVO.getFromWarehouseId();
         Long toWarehouseId = reqVO.getToWarehouseId();
-        if (warehouseMapper.selectById(fromWarehouseId) == null) {
+        WarehouseDO fromWarehouse = warehouseMapper.selectById(fromWarehouseId);
+        if (fromWarehouse == null) {
             throw exception(WAREHOUSE_NOT_EXISTS);
         }
-        if (warehouseMapper.selectById(toWarehouseId) == null) {
+        WarehouseDO toWarehouse = warehouseMapper.selectById(toWarehouseId);
+        if (toWarehouse == null) {
             throw exception(WAREHOUSE_NOT_EXISTS);
+        }
+        // INV-22：调出/调入仓库均须为产品库 PRODUCT（与入库/出库/盘点口径拉齐）
+        if (!"PRODUCT".equals(fromWarehouse.getType()) || !"PRODUCT".equals(toWarehouse.getType())) {
+            throw exception(TRANSFER_WAREHOUSE_NOT_PRODUCT);
         }
         // 调出仓库 ≠ 调入仓库
         if (fromWarehouseId.equals(toWarehouseId)) {

@@ -114,6 +114,7 @@ public class ProductOutboundServiceImpl implements ProductOutboundService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void updateOutbound(ProductOutboundSaveReqVO updateReqVO) {
         ProductOutboundDO outbound = validateOutboundExists(updateReqVO.getId());
         if (!STATUS_DRAFT.equals(outbound.getStatus())) {

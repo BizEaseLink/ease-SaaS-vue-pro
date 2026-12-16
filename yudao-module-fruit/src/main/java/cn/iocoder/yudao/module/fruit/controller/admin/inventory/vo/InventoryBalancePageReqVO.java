@@ -22,4 +22,10 @@ public class InventoryBalancePageReqVO extends PageParam {
     @Schema(description = "库位编号")
     private Long locationId;
 
+    @Schema(description = "仓库类型（RAW=原料库 / PRODUCT=产品库，FRUIT_WAREHOUSE_TYPE 字典）")
+    private String warehouseType;
+
+    @Schema(description = "产品分类（RAW/SEMI_FINISHED/FINISHED/OTHER，FRUIT_PRODUCT_CATEGORY 字典）")
+    private String productCategory;
+
 }

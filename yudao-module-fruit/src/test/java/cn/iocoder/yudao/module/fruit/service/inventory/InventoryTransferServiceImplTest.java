@@ -152,6 +152,40 @@ public class InventoryTransferServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testCreateTransfer_fromWarehouseNotProduct() {
+        // 场景：调出仓库非 PRODUCT 类型（如 RAW 原料库），预期抛 TRANSFER_WAREHOUSE_NOT_PRODUCT (114)（INV-22）
+        mockBasicExists();
+        WarehouseDO from = new WarehouseDO();
+        from.setId(FROM_WAREHOUSE_ID);
+        from.setType("RAW"); // 原料库，非产品库
+        WarehouseDO to = new WarehouseDO();
+        to.setId(TO_WAREHOUSE_ID);
+        to.setType("PRODUCT");
+        when(warehouseMapper.selectById(eq(FROM_WAREHOUSE_ID))).thenReturn(from);
+        when(warehouseMapper.selectById(eq(TO_WAREHOUSE_ID))).thenReturn(to);
+
+        assertServiceException(() -> transferService.createTransfer(buildValidReqVO()),
+                TRANSFER_WAREHOUSE_NOT_PRODUCT);
+    }
+
+    @Test
+    public void testCreateTransfer_toWarehouseNotProduct() {
+        // 场景：调入仓库非 PRODUCT 类型（如 RAW 原料库），预期抛 TRANSFER_WAREHOUSE_NOT_PRODUCT (114)（INV-22）
+        mockBasicExists();
+        WarehouseDO from = new WarehouseDO();
+        from.setId(FROM_WAREHOUSE_ID);
+        from.setType("PRODUCT");
+        WarehouseDO to = new WarehouseDO();
+        to.setId(TO_WAREHOUSE_ID);
+        to.setType("RAW"); // 原料库，非产品库
+        when(warehouseMapper.selectById(eq(FROM_WAREHOUSE_ID))).thenReturn(from);
+        when(warehouseMapper.selectById(eq(TO_WAREHOUSE_ID))).thenReturn(to);
+
+        assertServiceException(() -> transferService.createTransfer(buildValidReqVO()),
+                TRANSFER_WAREHOUSE_NOT_PRODUCT);
+    }
+
+    @Test
     public void testCreateTransfer_fromLocationMismatch() {
         // 场景：调出库位不属于调出仓库，预期抛 TRANSFER_LOCATION_WAREHOUSE_MISMATCH (102)
         mockBasicExists();
