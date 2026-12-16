@@ -173,5 +173,6 @@ public interface ErrorCodeConstants {
     ErrorCode CHECK_ITEM_EMPTY = new ErrorCode(1_100_000_107, "盘点明细不能为空");
     ErrorCode CHECK_ACTUAL_QUANTITY_INVALID = new ErrorCode(1_100_000_108, "实盘数量不能为负");
     ErrorCode CHECK_WAREHOUSE_NOT_PRODUCT = new ErrorCode(1_100_000_109, "盘点仓库类型非法（须为产品库 PRODUCT）");
+    ErrorCode CHECK_ITEM_DUPLICATE = new ErrorCode(1_100_000_113, "同一盘点单内产品+批次+库位重复，请合并明细");
 
 }
