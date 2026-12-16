@@ -29,6 +29,8 @@ import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomLongId;
@@ -74,11 +76,12 @@ public class SalesReturnServiceImplTest extends BaseDbUnitTest {
     private final Long deliveryId = 700L;
     private final Long productId = randomLongId();
     private final Long warehouseId = 100L;
+    private final Long customerId = randomLongId();
 
     private SalesReturnSaveReqVO buildValidReqVO() {
         SalesReturnSaveReqVO reqVO = new SalesReturnSaveReqVO();
         reqVO.setReturnNo("RT-TEST-001");
-        reqVO.setCustomerId(randomLongId());
+        reqVO.setCustomerId(customerId);
         reqVO.setDeliveryId(deliveryId);
         reqVO.setWarehouseId(warehouseId);
         reqVO.setLocationId(0L);
@@ -95,6 +98,7 @@ public class SalesReturnServiceImplTest extends BaseDbUnitTest {
     private void mockConfirmedDelivery() {
         SalesDeliveryDO delivery = new SalesDeliveryDO();
         delivery.setId(deliveryId);
+        delivery.setCustomerId(customerId); // M-3：与退货单客户对齐
         delivery.setStatus("CONFIRMED");
         when(deliveryMapper.selectById(deliveryId)).thenReturn(delivery);
     }
@@ -146,6 +150,7 @@ public class SalesReturnServiceImplTest extends BaseDbUnitTest {
 
         SalesDeliveryDO delivery = new SalesDeliveryDO();
         delivery.setId(deliveryId);
+        delivery.setCustomerId(customerId); // M-3：客户对齐
         delivery.setStatus("CONFIRMED");
         when(deliveryMapper.selectById(deliveryId)).thenReturn(delivery);
 
@@ -164,6 +169,9 @@ public class SalesReturnServiceImplTest extends BaseDbUnitTest {
         di.setQuantity(deliveredQty);
         when(deliveryItemMapper.selectListByDeliveryId(deliveryId)).thenReturn(Collections.singletonList(di));
 
+        // 已确认退货累计（默认空）
+        when(itemMapper.sumConfirmedReturnedQuantityByDeliveryId(deliveryId)).thenReturn(Collections.emptyList());
+
         when(returnMapper.updateByIdAndStatus(eq(returnId), eq("DRAFT"), any())).thenReturn(1);
     }
 
@@ -173,6 +181,8 @@ public class SalesReturnServiceImplTest extends BaseDbUnitTest {
         AccountsReceivableDO ar = new AccountsReceivableDO();
         ar.setId(900L);
         when(arMapper.selectByDeliveryId(deliveryId)).thenReturn(ar);
+        // M-2：条件 UPDATE 影响行数 1（累计调整不超 original）
+        when(arMapper.increaseAdjustedAmount(eq(900L), any())).thenReturn(1);
 
         returnService.confirmReturn(returnId);
 
@@ -193,6 +203,20 @@ public class SalesReturnServiceImplTest extends BaseDbUnitTest {
     public void testConfirmReturn_overDelivered() {
         // 防超退：退货 50 > 原发货已发 30
         mockConfirmReturn(new BigDecimal("30.000"));
+
+        assertServiceException(() -> returnService.confirmReturn(returnId),
+                SALES_RETURN_OVER_DELIVERED);
+    }
+
+    @Test
+    public void testConfirmReturn_cumulativeOverDelivered() {
+        // H-3：已确认退货累计 60 + 本次 50 > 原发货已发 100，累计超退拒绝
+        mockConfirmReturn(new BigDecimal("100.000"));
+        Map<String, Object> confirmedRow = new HashMap<>();
+        confirmedRow.put("productId", productId);
+        confirmedRow.put("totalQuantity", new BigDecimal("60.000"));
+        when(itemMapper.sumConfirmedReturnedQuantityByDeliveryId(deliveryId))
+                .thenReturn(Collections.singletonList(confirmedRow));
 
         assertServiceException(() -> returnService.confirmReturn(returnId),
                 SALES_RETURN_OVER_DELIVERED);

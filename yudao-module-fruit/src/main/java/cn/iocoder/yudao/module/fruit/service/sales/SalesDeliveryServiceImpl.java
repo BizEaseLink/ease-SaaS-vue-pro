@@ -100,6 +100,7 @@ public class SalesDeliveryServiceImpl implements SalesDeliveryService {
     private ProductionBatchMapper productionBatchMapper;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long createDelivery(SalesDeliverySaveReqVO createReqVO) {
         if (StrUtil.isBlank(createReqVO.getDeliveryNo())) {
             createReqVO.setDeliveryNo(codeRuleService.createCodeUnique(
@@ -194,15 +195,14 @@ public class SalesDeliveryServiceImpl implements SalesDeliveryService {
         if (CollUtil.isEmpty(orderItems)) {
             return Collections.emptyList();
         }
-        // 发货仓库/库位由调用方在创建发货单时确定；候选批次按订单产品聚合，库位由前端选定仓库后传 warehouseId/locationId
-        // 此处按订单产品聚合返回全仓候选（前端可按 warehouseId 过滤）
+        // 发货仓库/库位由调用方选定；候选批次按订单产品聚合，按 warehouseId/locationId 过滤（M-4）
         List<SalesDeliveryCandidateBatchRespVO> candidates = new ArrayList<>();
         Set<Long> productIds = new HashSet<>();
         for (SalesOrderItemDO oi : orderItems) {
             productIds.add(oi.getProductId());
         }
         for (Long productId : productIds) {
-            candidates.addAll(buildCandidates(productId, null, null));
+            candidates.addAll(buildCandidates(productId, reqVO.getWarehouseId(), reqVO.getLocationId()));
         }
         return candidates;
     }
@@ -277,11 +277,14 @@ public class SalesDeliveryServiceImpl implements SalesDeliveryService {
         // 同事务生成/更新应收记录（一发货单对应一应收，INV-16）
         createOrUpdateReceivable(delivery, order, totalAmount);
 
-        // 更新订单明细已发货数量（累计，防超发）
+        // 更新订单明细已发货数量（累计，条件 UPDATE 行锁防并发超发，INV-6）
         for (SalesDeliveryItemDO item : items) {
             SalesOrderItemDO oi = orderItemMap.get(item.getProductId());
             if (oi != null) {
-                orderItemMapper.increaseDeliveredQuantity(oi.getId(), item.getQuantity());
+                int itemRows = orderItemMapper.increaseDeliveredQuantity(oi.getId(), item.getQuantity());
+                if (itemRows == 0) {
+                    throw exception(SALES_DELIVERY_OVER_DELIVER);
+                }
             }
         }
     }
@@ -317,7 +320,15 @@ public class SalesDeliveryServiceImpl implements SalesDeliveryService {
         // 应收调整：扣减 original_amount（按本次发货金额冲减，INV-9 冲销口径）
         AccountsReceivableDO ar = arMapper.selectByDeliveryId(id);
         if (ar != null) {
-            arMapper.increaseAdjustedAmount(ar.getId(), cancelAmount);
+            // H-4：应收已核销则不可反确认，避免 adjusted 累加致负余额/账实不符（INV-9/16）
+            if (ar.getAllocatedAmount() != null && ar.getAllocatedAmount().compareTo(BigDecimal.ZERO) > 0) {
+                throw exception(SALES_DELIVERY_ALLOCATED_CANNOT_CANCEL);
+            }
+            // M-2：累计调整 ≤ original，条件 UPDATE 影响行数 0 即超限
+            int arAffected = arMapper.increaseAdjustedAmount(ar.getId(), cancelAmount);
+            if (arAffected == 0) {
+                throw exception(SALES_DELIVERY_OVER_DELIVER);
+            }
             arMapper.recalcBalanceAndStatus(ar.getId());
         }
 
@@ -444,6 +455,10 @@ public class SalesDeliveryServiceImpl implements SalesDeliveryService {
             if (!seenProductIds.add(item.getProductId())) {
                 throw exception(SALES_DELIVERY_PRODUCT_DUPLICATE);
             }
+            // 金额 = 数量 × 单价快照（D30，单价取订单明细单价，草稿即落金额）
+            if (item.getQuantity() != null && item.getUnitPrice() != null) {
+                item.setAmount(item.getQuantity().multiply(item.getUnitPrice()));
+            }
             items.add(item);
         }
         return items;
@@ -466,9 +481,9 @@ public class SalesDeliveryServiceImpl implements SalesDeliveryService {
     private BigDecimal calcTotalAmount(List<SalesDeliveryItemDO> items) {
         BigDecimal total = BigDecimal.ZERO;
         for (SalesDeliveryItemDO item : items) {
-            // 单价快照在 confirm 时从订单明细带出；草稿阶段若未填则按 0 计，confirm 重算
-            if (item.getUnitPrice() != null && item.getQuantity() != null) {
-                total = total.add(item.getQuantity().multiply(item.getUnitPrice()));
+            // 金额已在 buildItems 落库（quantity × unitPrice），此处汇总
+            if (item.getAmount() != null) {
+                total = total.add(item.getAmount());
             }
         }
         return total;

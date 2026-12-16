@@ -13,4 +13,10 @@ public class SalesDeliveryCandidateBatchReqVO {
     @NotNull(message = "订单编号不能为空")
     private Long orderId;
 
+    @Schema(description = "发货仓库编号（可选，按仓库过滤候选批次）", example = "2048")
+    private Long warehouseId;
+
+    @Schema(description = "发货库位编号（可选，0=无库位哨兵，按库位过滤候选批次）", example = "0")
+    private Long locationId;
+
 }

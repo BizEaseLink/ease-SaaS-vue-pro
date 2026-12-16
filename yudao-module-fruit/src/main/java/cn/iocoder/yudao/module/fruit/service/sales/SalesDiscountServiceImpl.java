@@ -52,6 +52,7 @@ public class SalesDiscountServiceImpl implements SalesDiscountService {
     private CodeRuleService codeRuleService;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long createDiscount(SalesDiscountSaveReqVO createReqVO) {
         if (StrUtil.isBlank(createReqVO.getDiscountNo())) {
             createReqVO.setDiscountNo(codeRuleService.createCodeUnique(
@@ -134,7 +135,10 @@ public class SalesDiscountServiceImpl implements SalesDiscountService {
         }
 
         // 同事务：更新应收 discounted_amount + 重算 balance（INV-10，不改原发货金额）
-        arMapper.increaseDiscountedAmount(ar.getId(), discount.getDiscountAmount());
+        int arAffected = arMapper.increaseDiscountedAmount(ar.getId(), discount.getDiscountAmount());
+        if (arAffected == 0) {
+            throw exception(ACCOUNTS_RECEIVABLE_ALLOCATE_EXCEED); // M-2：累计折让超 original，拒绝
+        }
         arMapper.recalcBalanceAndStatus(ar.getId());
     }
 

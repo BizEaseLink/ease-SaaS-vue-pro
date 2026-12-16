@@ -198,6 +198,7 @@ public interface ErrorCodeConstants {
     ErrorCode SALES_DELIVERY_WAREHOUSE_NOT_PRODUCT = new ErrorCode(1_100_000_130, "发货仓库类型非法（须为产品库 PRODUCT）");
     ErrorCode SALES_DELIVERY_OVER_DELIVER = new ErrorCode(1_100_000_131, "发货数量超过订单未发数量（防超发）");
     ErrorCode SALES_DELIVERY_ORDER_NOT_CONFIRMED = new ErrorCode(1_100_000_132, "关联销售订单未确认，不可发货");
+    ErrorCode SALES_DELIVERY_ALLOCATED_CANNOT_CANCEL = new ErrorCode(1_100_000_167, "应收已核销，发货单不可反确认（须先冲销核销）");
 
     // 通用：应收
     ErrorCode ACCOUNTS_RECEIVABLE_NOT_EXISTS = new ErrorCode(1_100_000_133, "应收记录不存在");
@@ -211,6 +212,7 @@ public interface ErrorCodeConstants {
     ErrorCode CUSTOMER_RECEIPT_STATUS_CHANGED = new ErrorCode(1_100_000_139, "收款单状态已变更（可能被并发操作），请刷新后重试");
     ErrorCode CUSTOMER_RECEIPT_AMOUNT_INVALID = new ErrorCode(1_100_000_140, "实收金额必须大于 0");
     ErrorCode CUSTOMER_RECEIPT_ALLOCATE_EXCEED = new ErrorCode(1_100_000_141, "核销合计超过实收金额");
+    ErrorCode CUSTOMER_RECEIPT_ALLOCATE_CUSTOMER_MISMATCH = new ErrorCode(1_100_000_166, "核销应收客户与收款单客户不一致，不可跨客户核销");
 
     // 通用：索赔
     ErrorCode CLAIM_NOT_EXISTS = new ErrorCode(1_100_000_142, "索赔单不存在");
@@ -243,5 +245,7 @@ public interface ErrorCodeConstants {
     ErrorCode SALES_RETURN_WAREHOUSE_NOT_PRODUCT = new ErrorCode(1_100_000_163, "退货入库仓库类型非法（须为产品库 PRODUCT）");
     ErrorCode SALES_RETURN_OVER_DELIVERED = new ErrorCode(1_100_000_164, "退货数量超过原发货已发数量");
     ErrorCode SALES_RETURN_DELIVERY_NOT_CONFIRMED = new ErrorCode(1_100_000_165, "关联发货单未确认，不可退货");
+    ErrorCode SALES_RETURN_CUSTOMER_MISMATCH = new ErrorCode(1_100_000_168, "退货单客户与来源发货单客户不一致");
+    ErrorCode CLAIM_SOURCE_NOT_EXISTS = new ErrorCode(1_100_000_169, "索赔单关联的订单/发货单不存在");
 
 }

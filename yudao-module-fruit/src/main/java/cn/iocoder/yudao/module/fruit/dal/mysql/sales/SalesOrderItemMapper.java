@@ -28,11 +28,12 @@ public interface SalesOrderItemMapper extends BaseMapperX<SalesOrderItemDO> {
     void physicalDeleteByOrderId(@org.apache.ibatis.annotations.Param("orderId") Long orderId);
 
     /**
-     * 累加已发货数量（条件更新，防并发超发）
+     * 累加已发货数量（条件更新，防并发超发：累计+本次 ≤ 订单数量，影响行数 0 即超发）
      */
     default int increaseDeliveredQuantity(Long itemId, java.math.BigDecimal delta) {
         return update(null, new LambdaUpdateWrapper<SalesOrderItemDO>()
                 .eq(SalesOrderItemDO::getId, itemId)
+                .apply("delivered_quantity + {0} <= quantity", delta)
                 .setSql("delivered_quantity = delivered_quantity + " + delta.toPlainString()));
     }
 

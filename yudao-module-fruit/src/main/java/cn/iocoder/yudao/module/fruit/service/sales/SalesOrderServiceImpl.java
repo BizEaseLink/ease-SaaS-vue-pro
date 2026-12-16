@@ -58,6 +58,7 @@ public class SalesOrderServiceImpl implements SalesOrderService {
     private ProductService productService;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long createOrder(SalesOrderSaveReqVO createReqVO) {
         if (StrUtil.isBlank(createReqVO.getOrderNo())) {
             createReqVO.setOrderNo(codeRuleService.createCodeUnique(

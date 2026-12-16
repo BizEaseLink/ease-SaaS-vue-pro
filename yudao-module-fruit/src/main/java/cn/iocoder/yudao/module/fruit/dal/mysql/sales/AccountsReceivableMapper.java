@@ -41,20 +41,22 @@ public interface AccountsReceivableMapper extends BaseMapperX<AccountsReceivable
     }
 
     /**
-     * 累加折让金额（conditional increment，行锁由 InventoryService.change 同事务内 SELECT FOR UPDATE 保证）
+     * 累加折让金额（conditional increment，累计折让 ≤ 可扣减上限防负余额，M-2）
      */
     default int increaseDiscountedAmount(Long id, java.math.BigDecimal delta) {
         return update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<AccountsReceivableDO>()
                 .eq(AccountsReceivableDO::getId, id)
+                .apply("discounted_amount + {0} <= original_amount", delta)
                 .setSql("discounted_amount = discounted_amount + " + delta.toPlainString()));
     }
 
     /**
-     * 累加应收调整金额（退货等冲减，conditional increment）
+     * 累加应收调整金额（退货等冲减，conditional increment，累计调整 ≤ 可扣减上限防负余额，M-2）
      */
     default int increaseAdjustedAmount(Long id, java.math.BigDecimal delta) {
         return update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<AccountsReceivableDO>()
                 .eq(AccountsReceivableDO::getId, id)
+                .apply("adjusted_amount + {0} <= original_amount", delta)
                 .setSql("adjusted_amount = adjusted_amount + " + delta.toPlainString()));
     }
 

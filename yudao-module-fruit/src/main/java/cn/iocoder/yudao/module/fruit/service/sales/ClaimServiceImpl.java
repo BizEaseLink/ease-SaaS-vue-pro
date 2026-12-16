@@ -44,9 +44,14 @@ public class ClaimServiceImpl implements ClaimService {
     @Resource
     private CustomerMapper customerMapper;
     @Resource
+    private cn.iocoder.yudao.module.fruit.dal.mysql.sales.SalesOrderMapper salesOrderMapper;
+    @Resource
+    private cn.iocoder.yudao.module.fruit.dal.mysql.sales.SalesDeliveryMapper salesDeliveryMapper;
+    @Resource
     private CodeRuleService codeRuleService;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long createClaim(ClaimSaveReqVO createReqVO) {
         if (StrUtil.isBlank(createReqVO.getClaimNo())) {
             createReqVO.setClaimNo(codeRuleService.createCodeUnique(
@@ -57,6 +62,7 @@ public class ClaimServiceImpl implements ClaimService {
         validateCustomerExists(createReqVO.getCustomerId());
         validateClaimAmount(createReqVO.getClaimAmount());
         validateHandleType(createReqVO.getHandleType());
+        validateClaimSourceExists(createReqVO.getOrderId(), createReqVO.getDeliveryId());
 
         ClaimDO claim = BeanUtils.toBean(createReqVO, ClaimDO.class);
         claim.setStatus(STATUS_DRAFT);
@@ -79,6 +85,7 @@ public class ClaimServiceImpl implements ClaimService {
         validateCustomerExists(updateReqVO.getCustomerId());
         validateClaimAmount(updateReqVO.getClaimAmount());
         validateHandleType(updateReqVO.getHandleType());
+        validateClaimSourceExists(updateReqVO.getOrderId(), updateReqVO.getDeliveryId());
 
         ClaimDO updateObj = BeanUtils.toBean(updateReqVO, ClaimDO.class);
         try {
@@ -151,6 +158,16 @@ public class ClaimServiceImpl implements ClaimService {
     private void validateClaimAmount(java.math.BigDecimal amount) {
         if (amount == null || amount.compareTo(java.math.BigDecimal.ZERO) <= 0) {
             throw exception(CLAIM_AMOUNT_INVALID);
+        }
+    }
+
+    /** M-3：索赔关联的订单/发货单非空时校验存在性，防挂错单 */
+    private void validateClaimSourceExists(Long orderId, Long deliveryId) {
+        if (orderId != null && salesOrderMapper.selectById(orderId) == null) {
+            throw exception(CLAIM_SOURCE_NOT_EXISTS);
+        }
+        if (deliveryId != null && salesDeliveryMapper.selectById(deliveryId) == null) {
+            throw exception(CLAIM_SOURCE_NOT_EXISTS);
         }
     }
 

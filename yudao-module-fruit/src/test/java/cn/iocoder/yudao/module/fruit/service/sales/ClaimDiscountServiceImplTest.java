@@ -157,6 +157,8 @@ public class ClaimDiscountServiceImplTest extends BaseDbUnitTest {
         when(arMapper.selectByDeliveryId(700L)).thenReturn(ar);
 
         when(discountMapper.updateByIdAndStatus(eq(950L), eq("DRAFT"), any())).thenReturn(1);
+        // M-2：条件 UPDATE 影响行数 1（累计折让不超 original）
+        when(arMapper.increaseDiscountedAmount(eq(800L), any())).thenReturn(1);
 
         discountService.confirmDiscount(950L);
 

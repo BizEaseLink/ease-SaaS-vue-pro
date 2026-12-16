@@ -84,6 +84,7 @@ public class SalesReturnServiceImpl implements SalesReturnService {
     private InventoryService inventoryService;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long createReturn(SalesReturnSaveReqVO createReqVO) {
         if (StrUtil.isBlank(createReqVO.getReturnNo())) {
             createReqVO.setReturnNo(codeRuleService.createCodeUnique(
@@ -93,6 +94,10 @@ public class SalesReturnServiceImpl implements SalesReturnService {
         validateReturnNoUnique(null, createReqVO.getReturnNo());
         SalesDeliveryDO delivery = validateDeliveryConfirmed(createReqVO.getDeliveryId());
         validateCustomerExists(createReqVO.getCustomerId());
+        // M-3：退货单客户须与来源发货单客户对齐，防挂错客户
+        if (delivery.getCustomerId() == null || !delivery.getCustomerId().equals(createReqVO.getCustomerId())) {
+            throw exception(SALES_RETURN_CUSTOMER_MISMATCH);
+        }
         validateReturnWarehouseProduct(createReqVO.getWarehouseId());
         validateLocation(createReqVO.getLocationId(), createReqVO.getWarehouseId());
         List<SalesReturnItemDO> items = buildItems(createReqVO.getItems());
@@ -120,8 +125,12 @@ public class SalesReturnServiceImpl implements SalesReturnService {
             throw exception(SALES_RETURN_STATUS_INVALID); // INV-9：已确认不可直接改
         }
         validateReturnNoUnique(updateReqVO.getId(), updateReqVO.getReturnNo());
-        validateDeliveryConfirmed(updateReqVO.getDeliveryId());
+        SalesDeliveryDO delivery = validateDeliveryConfirmed(updateReqVO.getDeliveryId());
         validateCustomerExists(updateReqVO.getCustomerId());
+        // M-3：退货单客户须与来源发货单客户对齐
+        if (delivery.getCustomerId() == null || !delivery.getCustomerId().equals(updateReqVO.getCustomerId())) {
+            throw exception(SALES_RETURN_CUSTOMER_MISMATCH);
+        }
         validateReturnWarehouseProduct(updateReqVO.getWarehouseId());
         validateLocation(updateReqVO.getLocationId(), updateReqVO.getWarehouseId());
         List<SalesReturnItemDO> items = buildItems(updateReqVO.getItems());
@@ -176,16 +185,29 @@ public class SalesReturnServiceImpl implements SalesReturnService {
         for (SalesReturnItemDO item : items) {
             validateItemQuantity(item);
         }
-        // 防超退校验：退货数量 ≤ 原发货对应产品已发数量
+        // 防超退校验：已确认退货累计 + 本次 ≤ 原发货对应产品已发数量（H-3，防多张退货单累计超退）
         List<SalesDeliveryItemDO> deliveryItems = deliveryItemMapper.selectListByDeliveryId(returnDO.getDeliveryId());
         Map<Long, BigDecimal> deliveredMap = new HashMap<>();
         for (SalesDeliveryItemDO di : deliveryItems) {
             deliveredMap.merge(di.getProductId(), di.getQuantity(), BigDecimal::add);
         }
+        // 已确认退货累计（同发货单下其他已确认退货单，排除本次）
+        Map<Long, BigDecimal> returnedMap = new HashMap<>();
+        for (Map<String, Object> row : itemMapper.sumConfirmedReturnedQuantityByDeliveryId(returnDO.getDeliveryId())) {
+            Object pid = row.get("productId");
+            Object qty = row.get("totalQuantity");
+            if (pid != null && qty != null) {
+                returnedMap.put(((Number) pid).longValue(), (BigDecimal) qty);
+            }
+        }
         Map<Long, BigDecimal> returnMap = new HashMap<>();
         for (SalesReturnItemDO item : items) {
             BigDecimal delivered = deliveredMap.get(item.getProductId());
-            if (delivered == null || item.getQuantity().compareTo(delivered) > 0) {
+            if (delivered == null) {
+                throw exception(SALES_RETURN_OVER_DELIVERED);
+            }
+            BigDecimal alreadyReturned = nullToZero(returnedMap.get(item.getProductId()));
+            if (alreadyReturned.add(item.getQuantity()).compareTo(delivered) > 0) {
                 throw exception(SALES_RETURN_OVER_DELIVERED);
             }
             returnMap.merge(item.getProductId(), item.getAmount(), BigDecimal::add);
@@ -216,7 +238,11 @@ public class SalesReturnServiceImpl implements SalesReturnService {
         // 同事务：更新应收 adjusted_amount + 重算 balance（INV-11，不改原发货金额）
         AccountsReceivableDO ar = arMapper.selectByDeliveryId(returnDO.getDeliveryId());
         if (ar != null) {
-            arMapper.increaseAdjustedAmount(ar.getId(), totalReturnAmount);
+            // M-2：累计调整（已退+本次）≤ original，条件 UPDATE 影响行数 0 即超限
+            int arAffected = arMapper.increaseAdjustedAmount(ar.getId(), totalReturnAmount);
+            if (arAffected == 0) {
+                throw exception(SALES_RETURN_OVER_DELIVERED);
+            }
             arMapper.recalcBalanceAndStatus(ar.getId());
         }
     }
@@ -293,6 +319,10 @@ public class SalesReturnServiceImpl implements SalesReturnService {
         if (item.getQuantity() == null || item.getQuantity().compareTo(BigDecimal.ZERO) <= 0) {
             throw exception(SALES_RETURN_QUANTITY_INVALID);
         }
+    }
+
+    private BigDecimal nullToZero(BigDecimal v) {
+        return v == null ? BigDecimal.ZERO : v;
     }
 
     private BigDecimal calcTotalAmount(List<SalesReturnItemDO> items) {

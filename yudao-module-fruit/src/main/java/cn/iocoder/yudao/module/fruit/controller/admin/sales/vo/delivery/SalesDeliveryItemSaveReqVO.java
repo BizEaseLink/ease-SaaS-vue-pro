@@ -25,4 +25,9 @@ public class SalesDeliveryItemSaveReqVO {
     @DecimalMin(value = "0.001", message = "发货数量必须大于 0")
     private BigDecimal quantity;
 
+    @Schema(description = "单价快照（元/kg，取订单明细单价，D30）", requiredMode = Schema.RequiredMode.REQUIRED, example = "12.5000")
+    @NotNull(message = "单价不能为空")
+    @DecimalMin(value = "0.0000", message = "单价不能小于 0")
+    private BigDecimal unitPrice;
+
 }

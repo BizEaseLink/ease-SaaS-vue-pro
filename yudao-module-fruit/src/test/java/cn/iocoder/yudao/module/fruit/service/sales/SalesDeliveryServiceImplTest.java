@@ -100,6 +100,7 @@ public class SalesDeliveryServiceImplTest extends BaseDbUnitTest {
         SalesDeliveryItemSaveReqVO item = new SalesDeliveryItemSaveReqVO();
         item.setProductId(productId);
         item.setQuantity(new BigDecimal("100.000"));
+        item.setUnitPrice(new BigDecimal("12.5000"));
         reqVO.setItems(Collections.singletonList(item));
         return reqVO;
     }
@@ -146,6 +147,29 @@ public class SalesDeliveryServiceImplTest extends BaseDbUnitTest {
 
         assertServiceException(() -> deliveryService.createDelivery(buildValidReqVO()),
                 SALES_DELIVERY_WAREHOUSE_NOT_PRODUCT);
+    }
+
+    @Test
+    public void testCreateDelivery_itemAmountFromUnitPrice() {
+        // C-1：发货明细金额须由 VO 的 unitPrice×quantity 计算并落库，不走 DO 直构
+        mockCreateBase();
+        when(deliveryMapper.insert(any(SalesDeliveryDO.class))).thenAnswer(inv -> {
+            SalesDeliveryDO d = inv.getArgument(0);
+            d.setId(deliveryId);
+            return 1;
+        });
+
+        deliveryService.createDelivery(buildValidReqVO());
+
+        ArgumentCaptor<SalesDeliveryItemDO> itemCaptor = ArgumentCaptor.forClass(SalesDeliveryItemDO.class);
+        verify(itemMapper).insert(itemCaptor.capture());
+        SalesDeliveryItemDO inserted = itemCaptor.getValue();
+        assertEquals(0, new BigDecimal("12.5000").compareTo(inserted.getUnitPrice()));
+        assertEquals(0, new BigDecimal("1250.00000").compareTo(inserted.getAmount()));
+        // 头表总额 = 明细金额汇总
+        ArgumentCaptor<SalesDeliveryDO> headCaptor = ArgumentCaptor.forClass(SalesDeliveryDO.class);
+        verify(deliveryMapper).insert(headCaptor.capture());
+        assertEquals(0, new BigDecimal("1250.00000").compareTo(headCaptor.getValue().getTotalAmount()));
     }
 
     // ==================== confirm 核心 ====================
@@ -201,6 +225,8 @@ public class SalesDeliveryServiceImplTest extends BaseDbUnitTest {
         when(productionBatchMapper.selectById(3072L)).thenReturn(batch);
 
         when(deliveryMapper.updateByIdAndStatus(eq(deliveryId), eq("DRAFT"), any())).thenReturn(1);
+        // 条件 UPDATE 影响行数 1（防超发条件满足）
+        when(orderItemMapper.increaseDeliveredQuantity(any(), any())).thenReturn(1);
     }
 
     @Test
@@ -264,6 +290,53 @@ public class SalesDeliveryServiceImplTest extends BaseDbUnitTest {
     // ==================== cancel 核心 ====================
 
     @Test
+    public void testConfirmDelivery_conditionalUpdateRejectsOverDeliver() {
+        // H-2：条件 UPDATE 影响行数 0（并发累加超订单量）兜底拒绝
+        mockConfirmDelivery();
+        when(arMapper.selectByDeliveryId(deliveryId)).thenReturn(null);
+        // 订单明细已发=订单量，条件 delivered+本次<=quantity 不成立，影响行数 0
+        SalesOrderItemDO orderItem = new SalesOrderItemDO();
+        orderItem.setId(10L);
+        orderItem.setProductId(productId);
+        orderItem.setQuantity(new BigDecimal("100.000"));
+        orderItem.setDeliveredQuantity(new BigDecimal("100.000"));
+        when(orderItemMapper.selectListByOrderId(orderId)).thenReturn(Collections.singletonList(orderItem));
+        when(orderItemMapper.increaseDeliveredQuantity(eq(10L), any())).thenReturn(0);
+
+        assertServiceException(() -> deliveryService.confirmDelivery(deliveryId),
+                SALES_DELIVERY_OVER_DELIVER);
+    }
+
+    @Test
+    public void testCancelDelivery_allocatedCannotCancel() {
+        // H-4：应收已核销，发货单不可反确认
+        SalesDeliveryDO delivery = new SalesDeliveryDO();
+        delivery.setId(deliveryId);
+        delivery.setOrderId(orderId);
+        delivery.setWarehouseId(warehouseId);
+        delivery.setLocationId(0L);
+        delivery.setStatus("CONFIRMED");
+        when(deliveryMapper.selectById(deliveryId)).thenReturn(delivery);
+
+        SalesDeliveryItemDO item = new SalesDeliveryItemDO();
+        item.setId(1L);
+        item.setProductId(productId);
+        item.setQuantity(new BigDecimal("100.000"));
+        item.setAmount(new BigDecimal("1250.00"));
+        when(itemMapper.selectListByDeliveryId(deliveryId)).thenReturn(Collections.singletonList(item));
+
+        AccountsReceivableDO ar = new AccountsReceivableDO();
+        ar.setId(800L);
+        ar.setAllocatedAmount(new BigDecimal("1250.00")); // 已全额核销
+        when(arMapper.selectByDeliveryId(deliveryId)).thenReturn(ar);
+
+        when(deliveryMapper.updateByIdAndStatus(eq(deliveryId), eq("CONFIRMED"), any())).thenReturn(1);
+
+        assertServiceException(() -> deliveryService.cancelDelivery(deliveryId, "取消"),
+                SALES_DELIVERY_ALLOCATED_CANNOT_CANCEL);
+    }
+
+    @Test
     public void testCancelDelivery_success() {
         SalesDeliveryDO delivery = new SalesDeliveryDO();
         delivery.setId(deliveryId);
@@ -282,7 +355,10 @@ public class SalesDeliveryServiceImplTest extends BaseDbUnitTest {
 
         AccountsReceivableDO ar = new AccountsReceivableDO();
         ar.setId(800L);
+        ar.setAllocatedAmount(BigDecimal.ZERO); // 未核销，可通过 H-4 校验
         when(arMapper.selectByDeliveryId(deliveryId)).thenReturn(ar);
+        // M-2：条件 UPDATE 影响行数 1（累计调整不超 original）
+        when(arMapper.increaseAdjustedAmount(eq(800L), any())).thenReturn(1);
 
         when(deliveryMapper.updateByIdAndStatus(eq(deliveryId), eq("CONFIRMED"), any())).thenReturn(1);
 

@@ -70,8 +70,13 @@ public class CustomerReceiptServiceImplTest extends BaseDbUnitTest {
     }
 
     private AccountsReceivableDO buildAr(BigDecimal original, BigDecimal allocated, String status) {
+        return buildAr(customerId, original, allocated, status);
+    }
+
+    private AccountsReceivableDO buildAr(Long arCustomerId, BigDecimal original, BigDecimal allocated, String status) {
         AccountsReceivableDO ar = new AccountsReceivableDO();
         ar.setId(randomLongId());
+        ar.setCustomerId(arCustomerId);
         ar.setOriginalAmount(original);
         ar.setDiscountedAmount(BigDecimal.ZERO);
         ar.setAdjustedAmount(BigDecimal.ZERO);
@@ -138,6 +143,25 @@ public class CustomerReceiptServiceImplTest extends BaseDbUnitTest {
         reqVO.setAllocations(Collections.singletonList(alloc));
 
         assertServiceException(() -> receiptService.allocate(reqVO), ACCOUNTS_RECEIVABLE_ALLOCATE_EXCEED);
+    }
+
+    @Test
+    public void testAllocate_customerMismatch() {
+        // H-1：应收客户与收款单客户不一致，禁止跨客户核销
+        mockConfirmedReceipt(new BigDecimal("1250.00"), BigDecimal.ZERO);
+        Long otherCustomerId = randomLongId();
+        AccountsReceivableDO ar = buildAr(otherCustomerId, new BigDecimal("1000.00"), BigDecimal.ZERO, "OPEN");
+        when(arMapper.selectById(ar.getId())).thenReturn(ar);
+
+        ReceiptAllocationSaveReqVO alloc = new ReceiptAllocationSaveReqVO();
+        alloc.setReceivableId(ar.getId());
+        alloc.setAllocatedAmount(new BigDecimal("500.00"));
+        ReceiptAllocateReqVO reqVO = new ReceiptAllocateReqVO();
+        reqVO.setReceiptId(receiptId);
+        reqVO.setAllocations(Collections.singletonList(alloc));
+
+        assertServiceException(() -> receiptService.allocate(reqVO),
+                CUSTOMER_RECEIPT_ALLOCATE_CUSTOMER_MISMATCH);
     }
 
     @Test

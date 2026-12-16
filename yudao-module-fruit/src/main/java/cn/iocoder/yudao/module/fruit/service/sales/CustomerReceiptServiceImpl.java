@@ -58,6 +58,7 @@ public class CustomerReceiptServiceImpl implements CustomerReceiptService {
     private CodeRuleService codeRuleService;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long createReceipt(CustomerReceiptSaveReqVO createReqVO) {
         if (StrUtil.isBlank(createReqVO.getReceiptNo())) {
             createReqVO.setReceiptNo(codeRuleService.createCodeUnique(
@@ -176,6 +177,10 @@ public class CustomerReceiptServiceImpl implements CustomerReceiptService {
             AccountsReceivableDO ar = arMapper.selectById(a.getReceivableId());
             if (ar == null) {
                 throw exception(ACCOUNTS_RECEIVABLE_NOT_EXISTS);
+            }
+            // H-1：应收客户须与收款单客户一致，禁止跨客户核销（INV-2）
+            if (receipt.getCustomerId() == null || !receipt.getCustomerId().equals(ar.getCustomerId())) {
+                throw exception(CUSTOMER_RECEIPT_ALLOCATE_CUSTOMER_MISMATCH);
             }
             if (AR_FULLY_SETTLED.equals(ar.getStatus())) {
                 throw exception(ACCOUNTS_RECEIVABLE_ALREADY_SETTLED);
