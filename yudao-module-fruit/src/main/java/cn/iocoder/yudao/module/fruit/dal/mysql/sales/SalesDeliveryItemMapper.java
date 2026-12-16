@@ -33,4 +33,12 @@ public interface SalesDeliveryItemMapper extends BaseMapperX<SalesDeliveryItemDO
                 .set(SalesDeliveryItemDO::getBatchId, batchId));
     }
 
+    /** 回写单价快照与金额（confirm 时从订单明细带出兜底，D30） */
+    default int updateUnitPriceAndAmount(Long id, java.math.BigDecimal unitPrice, java.math.BigDecimal amount) {
+        return update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<SalesDeliveryItemDO>()
+                .eq(SalesDeliveryItemDO::getId, id)
+                .set(SalesDeliveryItemDO::getUnitPrice, unitPrice)
+                .set(SalesDeliveryItemDO::getAmount, amount));
+    }
+
 }

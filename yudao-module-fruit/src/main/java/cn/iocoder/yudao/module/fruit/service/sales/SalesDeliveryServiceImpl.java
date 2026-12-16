@@ -261,6 +261,13 @@ public class SalesDeliveryServiceImpl implements SalesDeliveryService {
         // 事务：逐明细 FIFO 解析批次 → 回写 batch_id → change(OUT 负数) 行锁防负库存（INV-6）
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (SalesDeliveryItemDO item : items) {
+            // 金额兜底：confirm 时从订单明细带出单价快照重算（D30），防草稿单价缺失/漂移
+            SalesOrderItemDO oi = orderItemMap.get(item.getProductId());
+            if (oi != null && oi.getUnitPrice() != null) {
+                item.setUnitPrice(oi.getUnitPrice());
+                item.setAmount(item.getQuantity().multiply(oi.getUnitPrice()));
+                itemMapper.updateUnitPriceAndAmount(item.getId(), item.getUnitPrice(), item.getAmount());
+            }
             Long batchId = resolveFifoBatch(item.getProductId(), delivery.getWarehouseId(),
                     delivery.getLocationId(), item.getQuantity(), item.getBatchId());
             item.setBatchId(batchId);

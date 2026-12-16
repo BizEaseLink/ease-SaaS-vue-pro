@@ -261,6 +261,48 @@ public class SalesDeliveryServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testConfirmDelivery_unitPriceFromOrderItemFallback() {
+        // confirm 时从订单明细带出单价快照兜底（D30），防草稿单价缺失/漂移
+        mockConfirmDelivery();
+        // 订单明细带单价（发货明细草稿单价缺失或漂移时，confirm 以订单价为准）
+        SalesOrderItemDO orderItem = new SalesOrderItemDO();
+        orderItem.setId(10L);
+        orderItem.setProductId(productId);
+        orderItem.setQuantity(new BigDecimal("100.000"));
+        orderItem.setUnitPrice(new BigDecimal("15.0000"));
+        orderItem.setDeliveredQuantity(BigDecimal.ZERO);
+        when(orderItemMapper.selectListByOrderId(orderId)).thenReturn(Collections.singletonList(orderItem));
+        // 发货明细草稿单价漂移（12.5），confirm 应重算为订单价 15 → 金额 1500
+        SalesDeliveryItemDO item = new SalesDeliveryItemDO();
+        item.setId(1L);
+        item.setProductId(productId);
+        item.setQuantity(new BigDecimal("100.000"));
+        item.setUnitPrice(new BigDecimal("12.5000"));
+        item.setAmount(new BigDecimal("1250.00"));
+        when(itemMapper.selectListByDeliveryId(deliveryId)).thenReturn(Collections.singletonList(item));
+
+        when(arMapper.selectByDeliveryId(deliveryId)).thenReturn(null);
+        doAnswer(inv -> {
+            AccountsReceivableDO ar = inv.getArgument(0);
+            ar.setId(800L);
+            return 1;
+        }).when(arMapper).insert(any(AccountsReceivableDO.class));
+
+        deliveryService.confirmDelivery(deliveryId);
+
+        // 验证从订单明细带出单价 15，回写明细（金额 scale 由 multiply 决定，用 compareTo 宽松断言）
+        ArgumentCaptor<java.math.BigDecimal> priceCaptor = ArgumentCaptor.forClass(java.math.BigDecimal.class);
+        ArgumentCaptor<java.math.BigDecimal> amountCaptor = ArgumentCaptor.forClass(java.math.BigDecimal.class);
+        verify(itemMapper).updateUnitPriceAndAmount(eq(1L), priceCaptor.capture(), amountCaptor.capture());
+        assertEquals(0, new BigDecimal("15.0000").compareTo(priceCaptor.getValue()));
+        assertEquals(0, new BigDecimal("1500").compareTo(amountCaptor.getValue()));
+        // 应收金额按兜底后的单价计算 = 100 × 15 = 1500
+        ArgumentCaptor<AccountsReceivableDO> arCaptor = ArgumentCaptor.forClass(AccountsReceivableDO.class);
+        verify(arMapper).insert(arCaptor.capture());
+        assertEquals(0, new BigDecimal("1500.00").compareTo(arCaptor.getValue().getOriginalAmount()));
+    }
+
+    @Test
     public void testConfirmDelivery_overDeliver() {
         // 防超发：已发 + 本次 > 订单数量
         mockConfirmDelivery();
