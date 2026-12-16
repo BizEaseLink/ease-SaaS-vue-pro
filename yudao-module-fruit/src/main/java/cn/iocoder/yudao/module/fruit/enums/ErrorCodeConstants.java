@@ -176,4 +176,72 @@ public interface ErrorCodeConstants {
     ErrorCode CHECK_WAREHOUSE_NOT_PRODUCT = new ErrorCode(1_100_000_109, "盘点仓库类型非法（须为产品库 PRODUCT）");
     ErrorCode CHECK_ITEM_DUPLICATE = new ErrorCode(1_100_000_113, "同一盘点单内产品+批次+库位重复，请合并明细");
 
+    // ========== 销售、收款与售后（阶段 6，BE-6.x） ==========
+    // 通用：销售订单
+    ErrorCode SALES_ORDER_NOT_EXISTS = new ErrorCode(1_100_000_115, "销售订单不存在");
+    ErrorCode SALES_ORDER_NO_DUPLICATE = new ErrorCode(1_100_000_116, "订单号已存在（含已删除记录，暂不可复用）");
+    ErrorCode SALES_ORDER_STATUS_INVALID = new ErrorCode(1_100_000_117, "销售订单当前状态不允许该操作");
+    ErrorCode SALES_ORDER_STATUS_CHANGED = new ErrorCode(1_100_000_118, "销售订单状态已变更（可能被并发操作），请刷新后重试");
+    ErrorCode SALES_ORDER_ITEM_EMPTY = new ErrorCode(1_100_000_119, "订单明细不能为空");
+    ErrorCode SALES_ORDER_QUANTITY_INVALID = new ErrorCode(1_100_000_120, "订单明细数量必须大于 0");
+    ErrorCode SALES_ORDER_UNIT_PRICE_INVALID = new ErrorCode(1_100_000_121, "订单明细单价不能为负");
+    ErrorCode SALES_ORDER_PRODUCT_DUPLICATE = new ErrorCode(1_100_000_122, "同一订单内产品重复，请合并明细");
+
+    // 通用：发货单
+    ErrorCode SALES_DELIVERY_NOT_EXISTS = new ErrorCode(1_100_000_123, "发货单不存在");
+    ErrorCode SALES_DELIVERY_NO_DUPLICATE = new ErrorCode(1_100_000_124, "发货单号已存在（含已删除记录，暂不可复用）");
+    ErrorCode SALES_DELIVERY_STATUS_INVALID = new ErrorCode(1_100_000_125, "发货单当前状态不允许该操作");
+    ErrorCode SALES_DELIVERY_STATUS_CHANGED = new ErrorCode(1_100_000_126, "发货单状态已变更（可能被并发操作），请刷新后重试");
+    ErrorCode SALES_DELIVERY_ITEM_EMPTY = new ErrorCode(1_100_000_127, "发货明细不能为空");
+    ErrorCode SALES_DELIVERY_QUANTITY_INVALID = new ErrorCode(1_100_000_128, "发货数量必须大于 0");
+    ErrorCode SALES_DELIVERY_PRODUCT_DUPLICATE = new ErrorCode(1_100_000_129, "同一发货单内产品重复，请合并明细");
+    ErrorCode SALES_DELIVERY_WAREHOUSE_NOT_PRODUCT = new ErrorCode(1_100_000_130, "发货仓库类型非法（须为产品库 PRODUCT）");
+    ErrorCode SALES_DELIVERY_OVER_DELIVER = new ErrorCode(1_100_000_131, "发货数量超过订单未发数量（防超发）");
+    ErrorCode SALES_DELIVERY_ORDER_NOT_CONFIRMED = new ErrorCode(1_100_000_132, "关联销售订单未确认，不可发货");
+
+    // 通用：应收
+    ErrorCode ACCOUNTS_RECEIVABLE_NOT_EXISTS = new ErrorCode(1_100_000_133, "应收记录不存在");
+    ErrorCode ACCOUNTS_RECEIVABLE_ALREADY_SETTLED = new ErrorCode(1_100_000_134, "应收已全部核销，不可再核销");
+    ErrorCode ACCOUNTS_RECEIVABLE_ALLOCATE_EXCEED = new ErrorCode(1_100_000_135, "核销金额超过该应收可核销余额");
+
+    // 通用：收款核销
+    ErrorCode CUSTOMER_RECEIPT_NOT_EXISTS = new ErrorCode(1_100_000_136, "收款单不存在");
+    ErrorCode CUSTOMER_RECEIPT_NO_DUPLICATE = new ErrorCode(1_100_000_137, "收款单号已存在（含已删除记录，暂不可复用）");
+    ErrorCode CUSTOMER_RECEIPT_STATUS_INVALID = new ErrorCode(1_100_000_138, "收款单当前状态不允许该操作");
+    ErrorCode CUSTOMER_RECEIPT_STATUS_CHANGED = new ErrorCode(1_100_000_139, "收款单状态已变更（可能被并发操作），请刷新后重试");
+    ErrorCode CUSTOMER_RECEIPT_AMOUNT_INVALID = new ErrorCode(1_100_000_140, "实收金额必须大于 0");
+    ErrorCode CUSTOMER_RECEIPT_ALLOCATE_EXCEED = new ErrorCode(1_100_000_141, "核销合计超过实收金额");
+
+    // 通用：索赔
+    ErrorCode CLAIM_NOT_EXISTS = new ErrorCode(1_100_000_142, "索赔单不存在");
+    ErrorCode CLAIM_NO_DUPLICATE = new ErrorCode(1_100_000_143, "索赔单号已存在（含已删除记录，暂不可复用）");
+    ErrorCode CLAIM_STATUS_INVALID = new ErrorCode(1_100_000_144, "索赔单当前状态不允许该操作");
+    ErrorCode CLAIM_STATUS_CHANGED = new ErrorCode(1_100_000_145, "索赔单状态已变更（可能被并发操作），请刷新后重试");
+    ErrorCode CLAIM_AMOUNT_INVALID = new ErrorCode(1_100_000_146, "索赔金额必须大于 0");
+    ErrorCode CLAIM_HANDLE_TYPE_INVALID = new ErrorCode(1_100_000_147, "索赔处理方式非法");
+
+    // 通用：索赔赔偿付款
+    ErrorCode CLAIM_PAYMENT_NOT_EXISTS = new ErrorCode(1_100_000_148, "索赔赔偿付款不存在");
+    ErrorCode CLAIM_PAYMENT_NO_DUPLICATE = new ErrorCode(1_100_000_149, "赔偿付款单号已存在（含已删除记录，暂不可复用）");
+    ErrorCode CLAIM_PAYMENT_AMOUNT_INVALID = new ErrorCode(1_100_000_150, "赔偿付款金额必须大于 0");
+
+    // 通用：销售折让
+    ErrorCode SALES_DISCOUNT_NOT_EXISTS = new ErrorCode(1_100_000_151, "销售折让单不存在");
+    ErrorCode SALES_DISCOUNT_NO_DUPLICATE = new ErrorCode(1_100_000_152, "折让单号已存在（含已删除记录，暂不可复用）");
+    ErrorCode SALES_DISCOUNT_STATUS_INVALID = new ErrorCode(1_100_000_153, "销售折让单当前状态不允许该操作");
+    ErrorCode SALES_DISCOUNT_STATUS_CHANGED = new ErrorCode(1_100_000_154, "销售折让单状态已变更（可能被并发操作），请刷新后重试");
+    ErrorCode SALES_DISCOUNT_AMOUNT_INVALID = new ErrorCode(1_100_000_155, "折让金额必须大于 0");
+
+    // 通用：销售退货
+    ErrorCode SALES_RETURN_NOT_EXISTS = new ErrorCode(1_100_000_156, "退货单不存在");
+    ErrorCode SALES_RETURN_NO_DUPLICATE = new ErrorCode(1_100_000_157, "退货单号已存在（含已删除记录，暂不可复用）");
+    ErrorCode SALES_RETURN_STATUS_INVALID = new ErrorCode(1_100_000_158, "退货单当前状态不允许该操作");
+    ErrorCode SALES_RETURN_STATUS_CHANGED = new ErrorCode(1_100_000_159, "退货单状态已变更（可能被并发操作），请刷新后重试");
+    ErrorCode SALES_RETURN_ITEM_EMPTY = new ErrorCode(1_100_000_160, "退货明细不能为空");
+    ErrorCode SALES_RETURN_QUANTITY_INVALID = new ErrorCode(1_100_000_161, "退货数量必须大于 0");
+    ErrorCode SALES_RETURN_PRODUCT_DUPLICATE = new ErrorCode(1_100_000_162, "同一退货单内产品重复，请合并明细");
+    ErrorCode SALES_RETURN_WAREHOUSE_NOT_PRODUCT = new ErrorCode(1_100_000_163, "退货入库仓库类型非法（须为产品库 PRODUCT）");
+    ErrorCode SALES_RETURN_OVER_DELIVERED = new ErrorCode(1_100_000_164, "退货数量超过原发货已发数量");
+    ErrorCode SALES_RETURN_DELIVERY_NOT_CONFIRMED = new ErrorCode(1_100_000_165, "关联发货单未确认，不可退货");
+
 }

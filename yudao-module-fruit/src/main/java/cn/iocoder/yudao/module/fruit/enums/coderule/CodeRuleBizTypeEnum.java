@@ -38,6 +38,7 @@ public enum CodeRuleBizTypeEnum {
     INVENTORY_CHECK("INVENTORY_CHECK", "库存盘点单（阶段 5）"),
     PAYROLL("PAYROLL", "工资单"),
     SALES_ORDER("SALES_ORDER", "销售订单"),
+    SALES_DELIVERY("SALES_DELIVERY", "发货单（阶段 6）"),
     DELIVERY_ORDER("DELIVERY_ORDER", "发货单"),
     CUSTOMER_RECEIPT("CUSTOMER_RECEIPT", "收款单"),
     CLAIM("CLAIM", "索赔单"),
