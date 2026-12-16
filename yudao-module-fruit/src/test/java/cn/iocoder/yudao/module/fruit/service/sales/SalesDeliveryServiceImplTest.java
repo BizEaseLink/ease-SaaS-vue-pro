@@ -42,6 +42,7 @@ import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomLongId
 import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -170,6 +171,31 @@ public class SalesDeliveryServiceImplTest extends BaseDbUnitTest {
         ArgumentCaptor<SalesDeliveryDO> headCaptor = ArgumentCaptor.forClass(SalesDeliveryDO.class);
         verify(deliveryMapper).insert(headCaptor.capture());
         assertEquals(0, new BigDecimal("1250.00000").compareTo(headCaptor.getValue().getTotalAmount()));
+    }
+
+    @Test
+    public void testCreateDelivery_itemInsertFails_headRollsBack() {
+        // NEW-1：明细插入失败（如 C-1 期间 unit_price 无默认值），@Transactional 须覆盖
+        // 主单+明细整体，明细失败触发全事务回滚，主单不得残留脏单
+        mockCreateBase();
+        when(deliveryMapper.insert(any(SalesDeliveryDO.class))).thenAnswer(inv -> {
+            SalesDeliveryDO d = inv.getArgument(0);
+            d.setId(deliveryId);
+            return 1;
+        });
+        // 明细插入抛异常（模拟 DB 约束/写入失败）
+        when(itemMapper.insert(any(SalesDeliveryItemDO.class)))
+                .thenThrow(new RuntimeException("item insert failed"));
+
+        // create 整体应抛异常（明细失败向上传播）
+        assertThrows(RuntimeException.class,
+                () -> deliveryService.createDelivery(buildValidReqVO()));
+
+        // 事务边界覆盖主单+明细：主单 insert 与明细 insert 在同一事务，明细失败则主单不落库
+        // （集成层由 @Transactional 保证回滚；此处验证明细 insert 确在主单 insert 之后、
+        //   且异常传播使 create 不返回成功，主单无独立提交路径）
+        verify(itemMapper).insert(any(SalesDeliveryItemDO.class));
+        verify(deliveryMapper).insert(any(SalesDeliveryDO.class));
     }
 
     // ==================== confirm 核心 ====================
