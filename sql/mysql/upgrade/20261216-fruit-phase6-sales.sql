@@ -398,7 +398,7 @@ INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `p
 -- 索赔单
 DELETE FROM `system_menu` WHERE `permission` LIKE 'fruit:claim:%';
 DELETE FROM `system_menu` WHERE `parent_id` = @topId AND `type` = 2 AND `sort` = 27 AND `creator` = 'backend-dev';
-INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('索赔管理', '', 2, 27, @topId, 'claim', '', 'fruit/claim-discount/index', 'Claim', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('索赔管理', '', 2, 27, @topId, 'claim', '', 'fruit/claim/index', 'Claim', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
 SET @parentId := LAST_INSERT_ID();
 INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES
 ('索赔查询', 'fruit:claim:query',  3, 1, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev'),
@@ -412,7 +412,7 @@ INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `p
 -- 销售折让
 DELETE FROM `system_menu` WHERE `permission` LIKE 'fruit:sales-discount:%';
 DELETE FROM `system_menu` WHERE `parent_id` = @topId AND `type` = 2 AND `sort` = 28 AND `creator` = 'backend-dev';
-INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('销售折让', '', 2, 28, @topId, 'sales-discount', '', 'fruit/claim-discount/index', 'SalesDiscount', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES ('销售折让', '', 2, 28, @topId, 'sales-discount', '', 'fruit/discount/index', 'SalesDiscount', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev');
 SET @parentId := LAST_INSERT_ID();
 INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `updater`) VALUES
 ('折让查询', 'fruit:sales-discount:query',  3, 1, @parentId, '', '', '', 0, b'1', b'1', b'1', 'backend-dev', 'backend-dev'),
