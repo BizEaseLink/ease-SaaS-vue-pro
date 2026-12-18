@@ -21,7 +21,7 @@ public interface AccountsReceivableMapper extends BaseMapperX<AccountsReceivable
         return selectPage(reqVO, new LambdaQueryWrapperX<AccountsReceivableDO>()
                 .eqIfPresent(AccountsReceivableDO::getArNo, reqVO.getArNo())
                 .eqIfPresent(AccountsReceivableDO::getCustomerId, reqVO.getCustomerId())
-                .eqIfPresent(AccountsReceivableDO::getStatus, reqVO.getStatus())
+                .inIfPresent(AccountsReceivableDO::getStatus, reqVO.getStatus())
                 .geIfPresent(AccountsReceivableDO::getId, reqVO.getIdStart())
                 .orderByDesc(AccountsReceivableDO::getId));
     }
@@ -81,5 +81,10 @@ public interface AccountsReceivableMapper extends BaseMapperX<AccountsReceivable
                         + "WHEN allocated_amount > 0 THEN 'PARTIAL' "
                         + "ELSE 'OPEN' END"));
     }
+
+    /** 看板：应收余额合计（待收款全量，D36） */
+    @org.apache.ibatis.annotations.Select("SELECT CAST(COALESCE(SUM(balance_amount), 0) AS DECIMAL(14,2)) "
+            + "FROM fruit_accounts_receivable WHERE deleted = 0")
+    java.math.BigDecimal sumBalanceAmount();
 
 }
