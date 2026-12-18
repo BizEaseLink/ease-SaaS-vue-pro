@@ -43,4 +43,11 @@ public interface ClaimMapper extends BaseMapperX<ClaimDO> {
                 .eq(ClaimDO::getStatus, expectedStatus));
     }
 
+    /** 看板：已确认索赔金额合计（按确认时间，D36 售后维度） */
+    @org.apache.ibatis.annotations.Select("SELECT CAST(SUM(claim_amount) AS DECIMAL(14,2)) "
+            + "FROM fruit_claim WHERE status = 'CONFIRMED' AND deleted = 0 "
+            + "AND confirm_time BETWEEN #{start} AND #{end}")
+    java.math.BigDecimal sumConfirmedAmountByTimeRange(@org.apache.ibatis.annotations.Param("start") java.time.LocalDateTime start,
+            @org.apache.ibatis.annotations.Param("end") java.time.LocalDateTime end);
+
 }

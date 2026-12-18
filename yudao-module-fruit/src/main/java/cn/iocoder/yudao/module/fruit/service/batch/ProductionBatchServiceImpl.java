@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
@@ -69,9 +70,11 @@ public class ProductionBatchServiceImpl implements ProductionBatchService {
         FruitTypeDO fruitType = validateFruitTypeExists(createReqVO.getFruitTypeId());
         // 批次号为空时按编码规则自动生成（PRODUCTION_BATCH，品种码动态前缀，含占用顺延 D13）
         if (StrUtil.isBlank(createReqVO.getBatchNo())) {
-            createReqVO.setBatchNo(codeRuleService.createCodeUnique(
+            String generated = codeRuleService.createCodeUnique(
                     CodeRuleBizTypeEnum.PRODUCTION_BATCH.getBizType(), fruitType.getCode(),
-                    code -> validateBatchNoUnique(null, code)));
+                    code -> validateBatchNoUnique(null, code));
+            // 批次号后缀带水果名，看号即知品种
+            createReqVO.setBatchNo(generated + "-" + StrUtil.trim(fruitType.getName()));
         }
         // 校验批次号唯一（含已删行 D13）
         validateBatchNoUnique(null, createReqVO.getBatchNo());
@@ -284,6 +287,40 @@ public class ProductionBatchServiceImpl implements ProductionBatchService {
         // 显式 set 更新（可置 null）：cancel 最后一条 CONFIRMED 记录后需清空 last_production_date，
         // updateById 默认 NOT_NULL 策略会跳过 null 字段导致置空失效（BE-3.2 审查 MEDIUM-1）
         batchMapper.updateLastProductionDate(batchId, productionDate);
+    }
+
+    /** 自动关闭过期阈值：最后生产日距今超 7 天（INV-29） */
+    private static final int AUTO_CLOSE_EXPIRE_DAYS = 7;
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int autoCloseExpiredBatches() {
+        LocalDate today = LocalDate.now();
+        // 查询所有 OPEN 批次，筛选最后生产日距今超 7 天的
+        List<ProductionBatchDO> openBatches = batchMapper.selectList(
+                new LambdaQueryWrapperX<ProductionBatchDO>()
+                        .eq(ProductionBatchDO::getStatus, STATUS_OPEN));
+        int closed = 0;
+        for (ProductionBatchDO batch : openBatches) {
+            if (batch.getLastProductionDate() == null) {
+                continue;
+            }
+            long dayGap = ChronoUnit.DAYS.between(batch.getLastProductionDate(), today);
+            if (dayGap <= AUTO_CLOSE_EXPIRE_DAYS) {
+                continue;
+            }
+            // 复用 closeBatch：含状态校验、DRAFT 生产单校验、条件更新；并发场景跳过（MEDIUM-1）
+            try {
+                ProductionBatchCloseReqVO reqVO = new ProductionBatchCloseReqVO();
+                reqVO.setId(batch.getId());
+                reqVO.setCloseReason("最后生产日超 " + AUTO_CLOSE_EXPIRE_DAYS + " 天自动关闭");
+                closeBatch(reqVO);
+                closed++;
+            } catch (ServiceException e) {
+                // 并发场景：批次已被其他操作关闭或状态变更，跳过不中断整体
+            }
+        }
+        return closed;
     }
 
 }

@@ -27,4 +27,11 @@ public interface FruitPayrollDetailMapper extends BaseMapperX<FruitPayrollDetail
         delete(FruitPayrollDetailDO::getPayrollId, payrollId);
     }
 
+    /** 看板：已结算计件工资金额合计（按生产日期，D36 人工维度） */
+    @org.apache.ibatis.annotations.Select("SELECT CAST(SUM(amount) AS DECIMAL(14,2)) "
+            + "FROM fruit_payroll_detail WHERE deleted = 0 "
+            + "AND production_date BETWEEN #{start} AND #{end}")
+    java.math.BigDecimal sumAmountByDateRange(@org.apache.ibatis.annotations.Param("start") java.time.LocalDate start,
+            @org.apache.ibatis.annotations.Param("end") java.time.LocalDate end);
+
 }

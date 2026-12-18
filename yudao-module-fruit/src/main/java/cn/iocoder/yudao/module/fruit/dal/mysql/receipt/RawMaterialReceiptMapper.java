@@ -35,4 +35,37 @@ public interface RawMaterialReceiptMapper extends BaseMapperX<RawMaterialReceipt
         return selectOne(RawMaterialReceiptDO::getReceiptNo, receiptNo);
     }
 
+    /**
+     * 汇总批次已确认验收单采购金额（全额，D34）：仅 CONFIRMED，Σ total_amount
+     * 租户拦截器自动追加 tenant_id
+     */
+    @org.apache.ibatis.annotations.Select("SELECT CAST(SUM(total_amount) AS DECIMAL(14,2)) "
+            + "FROM fruit_raw_material_receipt "
+            + "WHERE production_batch_id = #{batchId} AND status = 'CONFIRMED' AND deleted = 0")
+    java.math.BigDecimal sumConfirmedAmountByBatchId(@org.apache.ibatis.annotations.Param("batchId") Long batchId);
+
+    /**
+     * 查询批次下已确认验收单列表（追溯来源，D34）
+     */
+    default List<RawMaterialReceiptDO> selectConfirmedListByBatchId(Long batchId) {
+        return selectList(new LambdaQueryWrapperX<RawMaterialReceiptDO>()
+                .eq(RawMaterialReceiptDO::getProductionBatchId, batchId)
+                .eq(RawMaterialReceiptDO::getStatus, "CONFIRMED")
+                .orderByAsc(RawMaterialReceiptDO::getId));
+    }
+
+    /** 看板：已确认验收入库重量合计（按验收日，D36） */
+    @org.apache.ibatis.annotations.Select("SELECT CAST(SUM(total_accepted_weight) AS DECIMAL(12,3)) "
+            + "FROM fruit_raw_material_receipt WHERE status = 'CONFIRMED' AND deleted = 0 "
+            + "AND receipt_date BETWEEN #{start} AND #{end}")
+    java.math.BigDecimal sumConfirmedWeightByDateRange(@org.apache.ibatis.annotations.Param("start") java.time.LocalDate start,
+            @org.apache.ibatis.annotations.Param("end") java.time.LocalDate end);
+
+    /** 看板：已确认验收采购金额合计（按验收日，D36） */
+    @org.apache.ibatis.annotations.Select("SELECT CAST(SUM(total_amount) AS DECIMAL(14,2)) "
+            + "FROM fruit_raw_material_receipt WHERE status = 'CONFIRMED' AND deleted = 0 "
+            + "AND receipt_date BETWEEN #{start} AND #{end}")
+    java.math.BigDecimal sumConfirmedAmountByDateRange(@org.apache.ibatis.annotations.Param("start") java.time.LocalDate start,
+            @org.apache.ibatis.annotations.Param("end") java.time.LocalDate end);
+
 }

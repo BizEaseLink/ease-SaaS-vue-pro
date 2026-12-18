@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.fruit.controller.admin.batch.vo.ProductionBatchCloseReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.batch.vo.ProductionBatchRecommendRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.batch.vo.ProductionBatchReopenReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.batch.vo.ProductionBatchSaveReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.batch.vo.ProductionBatchStatisticsRespVO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.batch.ProductionBatchDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.type.FruitTypeDO;
@@ -13,6 +14,7 @@ import cn.iocoder.yudao.module.fruit.dal.mysql.record.ProductionRecordMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.type.FruitTypeMapper;
 import cn.iocoder.yudao.module.fruit.service.coderule.CodeRuleService;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 
@@ -23,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomLongId;
@@ -73,6 +76,30 @@ public class ProductionBatchServiceImplTest extends BaseDbUnitTest {
         batch.setLastProductionDate(lastProductionDate);
         batch.setStatus(status);
         return batch;
+    }
+
+    // ==================== create ====================
+
+    @Test
+    public void testCreateBatch_autoGenerateWithFruitNameSuffix() {
+        // 场景：批次号留空时按编码规则自动生成，并在生成号后拼接水果品种名
+        Long fruitTypeId = randomLongId();
+        when(fruitTypeMapper.selectById(eq(fruitTypeId))).thenReturn(buildFruitType(2));
+        when(codeRuleService.createCodeUnique(eq("PRODUCTION_BATCH"), eq("PINE"), any(Consumer.class)))
+                .thenReturn("PINE20261217001");
+        when(batchMapper.selectByBatchNoIncludeDeleted(anyString())).thenReturn(null);
+        when(batchMapper.insert(any(ProductionBatchDO.class))).thenReturn(1);
+
+        ProductionBatchSaveReqVO reqVO = new ProductionBatchSaveReqVO();
+        reqVO.setFruitTypeId(fruitTypeId);
+        reqVO.setBatchNo(" ");
+
+        batchService.createBatch(reqVO);
+
+        ArgumentCaptor<ProductionBatchDO> captor = ArgumentCaptor.forClass(ProductionBatchDO.class);
+        verify(batchMapper).insert(captor.capture());
+        assertEquals("PINE20261217001-菠萝", captor.getValue().getBatchNo());
+        assertEquals(fruitTypeId, captor.getValue().getFruitTypeId());
     }
 
     // ==================== recommend ====================
@@ -331,6 +358,62 @@ public class ProductionBatchServiceImplTest extends BaseDbUnitTest {
         assertEquals(new BigDecimal("10.000"), result.getTotalInputWeight());
         assertEquals(new BigDecimal("30.000"), result.getTotalPeeledInputWeight());
         assertEquals(BigDecimal.ZERO, result.getPeelingLoss());
+    }
+
+    // ==================== autoCloseExpiredBatches ====================
+
+    @Test
+    public void testAutoCloseExpiredBatches_closesExpired() {
+        // 场景：lastProductionDate=8 天前（>7）的 OPEN 批次被关闭
+        ProductionBatchDO expired = buildBatch(randomLongId(), LocalDate.now().minusDays(8), "OPEN");
+        when(batchMapper.selectList(any())).thenReturn(Collections.singletonList(expired));
+        when(batchMapper.selectById(eq(expired.getId()))).thenReturn(expired);
+        when(productionRecordMapper.selectCountByBatchIdAndStatus(eq(expired.getId()), eq("DRAFT"))).thenReturn(0L);
+        when(batchMapper.updateByIdAndStatus(eq(expired.getId()), eq("OPEN"), any(ProductionBatchDO.class))).thenReturn(1);
+
+        int closed = batchService.autoCloseExpiredBatches();
+
+        assertEquals(1, closed);
+        verify(batchMapper).updateByIdAndStatus(eq(expired.getId()), eq("OPEN"),
+                argThat((ProductionBatchDO obj) -> "CLOSED".equals(obj.getStatus())));
+    }
+
+    @Test
+    public void testAutoCloseExpiredBatches_skipsRecent() {
+        // 场景：lastProductionDate=3 天前（<=7），不关闭
+        ProductionBatchDO recent = buildBatch(randomLongId(), LocalDate.now().minusDays(3), "OPEN");
+        when(batchMapper.selectList(any())).thenReturn(Collections.singletonList(recent));
+
+        int closed = batchService.autoCloseExpiredBatches();
+
+        assertEquals(0, closed);
+        verify(batchMapper, never()).updateByIdAndStatus(any(), any(), any());
+    }
+
+    @Test
+    public void testAutoCloseExpiredBatches_skipsNullLastProductionDate() {
+        // 场景：lastProductionDate=null，跳过不关闭（无法判定过期）
+        ProductionBatchDO noDate = buildBatch(randomLongId(), null, "OPEN");
+        when(batchMapper.selectList(any())).thenReturn(Collections.singletonList(noDate));
+
+        int closed = batchService.autoCloseExpiredBatches();
+
+        assertEquals(0, closed);
+        verify(batchMapper, never()).updateByIdAndStatus(any(), any(), any());
+    }
+
+    @Test
+    public void testAutoCloseExpiredBatches_skipsConcurrentChange() {
+        // 场景：过期批次但条件更新影响行数=0（并发已变更），跳过不中断，返回实际关闭数
+        ProductionBatchDO concurrent = buildBatch(randomLongId(), LocalDate.now().minusDays(8), "OPEN");
+        when(batchMapper.selectList(any())).thenReturn(Collections.singletonList(concurrent));
+        when(batchMapper.selectById(eq(concurrent.getId()))).thenReturn(concurrent);
+        when(productionRecordMapper.selectCountByBatchIdAndStatus(eq(concurrent.getId()), eq("DRAFT"))).thenReturn(0L);
+        when(batchMapper.updateByIdAndStatus(eq(concurrent.getId()), eq("OPEN"), any(ProductionBatchDO.class))).thenReturn(0);
+
+        int closed = batchService.autoCloseExpiredBatches();
+
+        assertEquals(0, closed);
     }
 
 }

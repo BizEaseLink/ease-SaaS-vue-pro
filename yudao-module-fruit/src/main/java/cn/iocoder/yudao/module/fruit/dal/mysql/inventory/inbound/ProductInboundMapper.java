@@ -60,4 +60,23 @@ public interface ProductInboundMapper extends BaseMapperX<ProductInboundDO> {
             + "GROUP BY batch_id</script>")
     List<BatchInboundTimeDO> selectEarliestInboundTimeByBatchIds(@Param("batchIds") Collection<Long> batchIds);
 
+    /**
+     * 汇总批次成品总产出重量（kg）：JOIN 入库明细，仅已确认入库单（INV-16 单位成本分母）
+     * 租户拦截器自动追加 tenant_id
+     */
+    @org.apache.ibatis.annotations.Select("SELECT CAST(SUM(i.quantity) AS DECIMAL(12,3)) "
+            + "FROM fruit_product_inbound_item i "
+            + "JOIN fruit_product_inbound h ON i.inbound_id = h.id AND h.deleted = 0 "
+            + "WHERE i.deleted = 0 AND h.batch_id = #{batchId} AND h.status = 'CONFIRMED'")
+    java.math.BigDecimal sumOutputWeightByBatchId(@Param("batchId") Long batchId);
+
+    /** 看板：已确认成品入库重量合计（按入库时间，D36 生产维度） */
+    @org.apache.ibatis.annotations.Select("SELECT CAST(SUM(i.quantity) AS DECIMAL(12,3)) "
+            + "FROM fruit_product_inbound_item i "
+            + "JOIN fruit_product_inbound h ON i.inbound_id = h.id AND h.deleted = 0 "
+            + "WHERE i.deleted = 0 AND h.status = 'CONFIRMED' "
+            + "AND h.inbound_time BETWEEN #{start} AND #{end}")
+    java.math.BigDecimal sumConfirmedWeightByTimeRange(@Param("start") java.time.LocalDateTime start,
+            @Param("end") java.time.LocalDateTime end);
+
 }

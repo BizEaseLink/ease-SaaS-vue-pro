@@ -98,4 +98,11 @@ public interface ProductionBatchService {
      */
     void updateLastProductionDate(Long batchId, LocalDate productionDate);
 
+    /**
+     * 自动关闭过期批次：最后生产日距今超 7 天的 OPEN 批次自动置 CLOSED（INV-29）
+     *
+     * @return 本次自动关闭的批次数量
+     */
+    int autoCloseExpiredBatches();
+
 }

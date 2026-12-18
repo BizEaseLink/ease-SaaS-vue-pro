@@ -116,4 +116,9 @@ public interface InventoryBalanceMapper extends BaseMapperX<InventoryBalanceDO> 
                 .gt(InventoryBalanceDO::getQuantity, BigDecimal.ZERO));
     }
 
+    /** 看板：各 SKU 库存合计（按 product_id 聚合，D36 库存维度） */
+    @Select("SELECT product_id AS productId, CAST(SUM(quantity) AS DECIMAL(12,3)) AS quantity "
+            + "FROM fruit_inventory_balance WHERE deleted = 0 GROUP BY product_id")
+    List<InventoryBalanceDO> sumStockGroupByProduct();
+
 }

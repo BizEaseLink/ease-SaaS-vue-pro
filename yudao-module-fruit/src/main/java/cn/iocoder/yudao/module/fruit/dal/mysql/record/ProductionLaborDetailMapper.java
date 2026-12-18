@@ -130,6 +130,25 @@ public interface ProductionLaborDetailMapper extends BaseMapperX<ProductionLabor
     }
 
     /**
+     * 汇总批次已结算（SETTLED）计件工资：JOIN production_record 取批次，Σ quantity × unit_price
+     * 租户拦截器自动追加 tenant_id
+     */
+    @Select("SELECT CAST(SUM(d.quantity * d.unit_price) AS DECIMAL(14,2)) "
+            + "FROM fruit_production_labor_detail d "
+            + "JOIN fruit_production_record r ON d.production_record_id = r.id AND r.deleted = 0 "
+            + "WHERE d.deleted = 0 AND d.settlement_status = 'SETTLED' AND r.production_batch_id = #{batchId}")
+    BigDecimal sumSettledAmountByBatchId(@Param("batchId") Long batchId);
+
+    /**
+     * 查询批次下已结算（SETTLED）计件明细列表（追溯来源，INV-3）
+     */
+    @Select("SELECT d.* FROM fruit_production_labor_detail d "
+            + "JOIN fruit_production_record r ON d.production_record_id = r.id AND r.deleted = 0 "
+            + "WHERE d.deleted = 0 AND d.settlement_status = 'SETTLED' AND r.production_batch_id = #{batchId} "
+            + "ORDER BY d.id ASC")
+    List<ProductionLaborDetailDO> selectSettledListByBatchId(@Param("batchId") Long batchId);
+
+    /**
      * 汇总查询结果行（内部投影）
      */
     class ProductionLaborDetailSummaryRow {

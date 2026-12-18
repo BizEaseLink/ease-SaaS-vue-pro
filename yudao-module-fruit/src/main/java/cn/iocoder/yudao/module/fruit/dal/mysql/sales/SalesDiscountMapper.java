@@ -43,4 +43,17 @@ public interface SalesDiscountMapper extends BaseMapperX<SalesDiscountDO> {
                 .eq(SalesDiscountDO::getStatus, expectedStatus));
     }
 
+    /** 已确认折让金额合计（净销售收入减项，INV-16） */
+    @org.apache.ibatis.annotations.Select(
+            "SELECT COALESCE(SUM(discount_amount), 0) FROM fruit_sales_discount " +
+            "WHERE status = 'CONFIRMED' AND deleted = 0")
+    java.math.BigDecimal sumConfirmedAmount();
+
+    /** 看板：已确认折让金额合计（按确认时间，D36 售后维度） */
+    @org.apache.ibatis.annotations.Select("SELECT CAST(SUM(discount_amount) AS DECIMAL(14,2)) "
+            + "FROM fruit_sales_discount WHERE status = 'CONFIRMED' AND deleted = 0 "
+            + "AND confirm_time BETWEEN #{start} AND #{end}")
+    java.math.BigDecimal sumConfirmedAmountByTimeRange(@org.apache.ibatis.annotations.Param("start") java.time.LocalDateTime start,
+            @org.apache.ibatis.annotations.Param("end") java.time.LocalDateTime end);
+
 }

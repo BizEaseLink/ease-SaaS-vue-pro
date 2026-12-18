@@ -45,4 +45,11 @@ public interface CustomerReceiptMapper extends BaseMapperX<CustomerReceiptDO> {
                 .eq(CustomerReceiptDO::getStatus, expectedStatus));
     }
 
+    /** 看板：已确认收款金额合计（按确认时间，D36 收款按核销日） */
+    @org.apache.ibatis.annotations.Select("SELECT CAST(SUM(receipt_amount) AS DECIMAL(14,2)) "
+            + "FROM fruit_customer_receipt WHERE status = 'CONFIRMED' AND deleted = 0 "
+            + "AND confirm_time BETWEEN #{start} AND #{end}")
+    java.math.BigDecimal sumConfirmedAmountByTimeRange(@org.apache.ibatis.annotations.Param("start") java.time.LocalDateTime start,
+            @org.apache.ibatis.annotations.Param("end") java.time.LocalDateTime end);
+
 }

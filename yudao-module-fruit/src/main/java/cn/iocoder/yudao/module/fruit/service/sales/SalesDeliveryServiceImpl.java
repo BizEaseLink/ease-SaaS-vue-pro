@@ -98,6 +98,8 @@ public class SalesDeliveryServiceImpl implements SalesDeliveryService {
     private ProductInboundMapper productInboundMapper;
     @Resource
     private ProductionBatchMapper productionBatchMapper;
+    @Resource
+    private cn.iocoder.yudao.module.fruit.service.cost.SalesCostService salesCostService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -273,6 +275,8 @@ public class SalesDeliveryServiceImpl implements SalesDeliveryService {
             item.setBatchId(batchId);
             itemMapper.updateBatchId(item.getId(), batchId);
             inventoryService.change(buildChange(item, delivery, TX_TYPE_OUT, BIZ_TYPE_SALES_OUT));
+            // 同事务写销售成本快照（D37）：ESTIMATED 填值，PENDING 为 null（INV-4）
+            salesCostService.writeSnapshotOnConfirm(item, delivery.getId());
             totalAmount = totalAmount.add(item.getAmount());
         }
         // 更新发货单总额（实际发货金额，含批次解析后）
@@ -338,6 +342,9 @@ public class SalesDeliveryServiceImpl implements SalesDeliveryService {
             }
             arMapper.recalcBalanceAndStatus(ar.getId());
         }
+
+        // 删除该发货单的销售成本快照（取消即无销售，快照清除）
+        salesCostService.deleteByDeliveryId(id);
 
         // 回退订单明细已发货数量
         Map<Long, BigDecimal> backMap = new HashMap<>();

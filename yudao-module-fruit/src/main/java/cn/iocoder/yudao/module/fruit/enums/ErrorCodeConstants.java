@@ -248,4 +248,14 @@ public interface ErrorCodeConstants {
     ErrorCode SALES_RETURN_CUSTOMER_MISMATCH = new ErrorCode(1_100_000_168, "退货单客户与来源发货单客户不一致");
     ErrorCode CLAIM_SOURCE_NOT_EXISTS = new ErrorCode(1_100_000_169, "索赔单关联的订单/发货单不存在");
 
+    // ========== 成本与经营看板（阶段 7，BE-7.x） ==========
+    // 批次成本
+    ErrorCode BATCH_COST_BATCH_NOT_EXISTS = new ErrorCode(1_100_000_170, "生产批次不存在，无法归集成本");
+    ErrorCode BATCH_COST_CALC_INVALID = new ErrorCode(1_100_000_171, "批次成本计算失败：原料采购金额缺失或计件未结算，无法核算");
+    ErrorCode BATCH_COST_OUTPUT_WEIGHT_INVALID = new ErrorCode(1_100_000_172, "批次成品产出重量为 0，单位估算成本无法计算");
+    // 销售成本
+    ErrorCode SALES_COST_SNAPSHOT_DUPLICATE = new ErrorCode(1_100_000_173, "销售成本快照已存在（该发货明细已写快照）");
+    // 毛利/看板
+    ErrorCode DASHBOARD_QUERY_PARAM_INVALID = new ErrorCode(1_100_000_174, "看板查询参数非法");
+
 }
