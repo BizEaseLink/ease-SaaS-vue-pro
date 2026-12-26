@@ -258,4 +258,9 @@ public interface ErrorCodeConstants {
     // 毛利/看板
     ErrorCode DASHBOARD_QUERY_PARAM_INVALID = new ErrorCode(1_100_000_174, "看板查询参数非法");
 
+    // ========== Excel 导入 1_100_000_175xx ==========
+    ErrorCode EXCEL_IMPORT_TYPE_UNKNOWN = new ErrorCode(1_100_000_175, "未知的导入类型：{}");
+    ErrorCode EXCEL_IMPORT_FILE_INVALID = new ErrorCode(1_100_000_176, "Excel 文件格式错误，请使用系统提供的模板生成 xlsx 文件");
+    ErrorCode EXCEL_IMPORT_HEADER_INVALID = new ErrorCode(1_100_000_177, "Excel 表头不匹配，请使用系统提供的模板生成文件");
+
 }

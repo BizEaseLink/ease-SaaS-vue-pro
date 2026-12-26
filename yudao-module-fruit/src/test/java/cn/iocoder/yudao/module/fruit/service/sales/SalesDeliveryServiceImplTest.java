@@ -25,6 +25,7 @@ import cn.iocoder.yudao.module.fruit.dal.mysql.sales.SalesOrderItemMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.sales.SalesOrderMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.warehouse.WarehouseMapper;
 import cn.iocoder.yudao.module.fruit.service.coderule.CodeRuleService;
+import cn.iocoder.yudao.module.fruit.service.cost.SalesCostService;
 import cn.iocoder.yudao.module.fruit.service.inventory.InventoryService;
 import cn.iocoder.yudao.module.fruit.service.product.ProductService;
 import org.junit.jupiter.api.Test;
@@ -78,6 +79,8 @@ public class SalesDeliveryServiceImplTest extends BaseDbUnitTest {
     private ProductService productService;
     @MockBean
     private InventoryService inventoryService;
+    @MockBean
+    private SalesCostService salesCostService;
     @MockBean
     private InventoryBalanceMapper inventoryBalanceMapper;
     @MockBean

@@ -1,0 +1,185 @@
+package cn.iocoder.yudao.module.fruit.service.excel;
+
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
+import cn.iocoder.yudao.module.fruit.controller.admin.excel.vo.ExcelImportRespVO;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.supplier.SupplierDO;
+import cn.iocoder.yudao.module.fruit.dal.mysql.customer.CustomerMapper;
+import cn.iocoder.yudao.module.fruit.dal.mysql.employee.EmployeeMapper;
+import cn.iocoder.yudao.module.fruit.dal.mysql.location.WarehouseLocationMapper;
+import cn.iocoder.yudao.module.fruit.dal.mysql.product.ProductMapper;
+import cn.iocoder.yudao.module.fruit.dal.mysql.supplier.SupplierMapper;
+import cn.iocoder.yudao.module.fruit.dal.mysql.type.FruitTypeMapper;
+import cn.iocoder.yudao.module.fruit.dal.mysql.warehouse.WarehouseMapper;
+import cn.iocoder.yudao.module.fruit.enums.ExcelImportTypeEnum;
+import cn.iocoder.yudao.module.fruit.service.coderule.CodeRuleService;
+import cn.iocoder.yudao.module.system.api.dict.DictDataApi;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+
+import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.EXCEL_IMPORT_HEADER_INVALID;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+/**
+ * BE-8.5 Excel 导入服务单元测试：模板生成 / 全量校验 / 部分失败不写库 / D13 编码唯一。
+ */
+@ExtendWith(MockitoExtension.class)
+public class ExcelImportServiceTest {
+
+    @InjectMocks
+    private ExcelImportService excelImportService;
+
+    @Mock
+    private SupplierMapper supplierMapper;
+    @Mock
+    private CustomerMapper customerMapper;
+    @Mock
+    private EmployeeMapper employeeMapper;
+    @Mock
+    private ProductMapper productMapper;
+    @Mock
+    private WarehouseMapper warehouseMapper;
+    @Mock
+    private WarehouseLocationMapper warehouseLocationMapper;
+    @Mock
+    private FruitTypeMapper fruitTypeMapper;
+    @Mock
+    private CodeRuleService codeRuleService;
+    @Mock
+    private DictDataApi dictDataApi;
+
+    @Test
+    void testGenerateTemplate_allTypes() throws IOException {
+        ExcelTemplateService templateService = new ExcelTemplateService();
+        for (ExcelImportTypeEnum type : ExcelImportTypeEnum.values()) {
+            byte[] data = templateService.generateTemplate(type);
+            assertNotNull(data);
+            assertTrue(data.length > 0);
+            try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(data))) {
+                assertEquals(2, wb.getNumberOfSheets(), type.getType());
+                assertEquals("导入模板", wb.getSheetName(0));
+                assertEquals("填写说明", wb.getSheetName(1));
+                Row header = wb.getSheetAt(0).getRow(0);
+                for (int i = 0; i < type.getHeaders().length; i++) {
+                    assertEquals(type.getHeaders()[i], header.getCell(i).getStringCellValue());
+                }
+            }
+        }
+    }
+
+    @Test
+    void testImportSupplier_validationErrors_noWrite() throws IOException {
+        String[][] rows = {
+                {"S001", "", "", "", "1", ""},
+                {"S002", "XX果品", "", "", "2", ""}
+        };
+        byte[] xlsx = buildXlsx(ExcelImportTypeEnum.SUPPLIER, rows);
+        ExcelImportRespVO resp = excelImportService.importExcel(
+                ExcelImportTypeEnum.SUPPLIER, new ByteArrayInputStream(xlsx));
+
+        assertEquals(2, resp.getTotal());
+        assertEquals(0, resp.getSuccessCount());
+        assertEquals(2, resp.getFailCount());
+        assertEquals(2, resp.getErrors().size());
+        assertEquals(2, resp.getErrors().get(0).getRow());
+        assertEquals("名称", resp.getErrors().get(0).getField());
+        assertEquals(3, resp.getErrors().get(1).getRow());
+        assertEquals("状态", resp.getErrors().get(1).getField());
+        verify(supplierMapper, never()).insert((SupplierDO) any());
+    }
+
+    @Test
+    void testImportSupplier_codeDuplicateInFile_noWrite() throws IOException {
+        String[][] rows = {
+                {"S001", "甲公司", "", "", "1", ""},
+                {"S001", "乙公司", "", "", "1", ""}
+        };
+        byte[] xlsx = buildXlsx(ExcelImportTypeEnum.SUPPLIER, rows);
+        ExcelImportRespVO resp = excelImportService.importExcel(
+                ExcelImportTypeEnum.SUPPLIER, new ByteArrayInputStream(xlsx));
+
+        assertEquals(0, resp.getSuccessCount());
+        assertEquals(2, resp.getFailCount());
+        assertEquals(2, resp.getErrors().size());
+        assertTrue(resp.getErrors().stream().allMatch(e -> e.getField().equals("编码")));
+        verifyNoInteractions(supplierMapper);
+    }
+
+    @Test
+    void testImportSupplier_codeOccupiedIncludeDeleted_noWrite() throws IOException {
+        when(supplierMapper.selectByCodeIncludeDeleted("S001")).thenReturn(new SupplierDO().setId(1L));
+        String[][] rows = {{"S001", "甲公司", "", "", "1", ""}};
+        byte[] xlsx = buildXlsx(ExcelImportTypeEnum.SUPPLIER, rows);
+        ExcelImportRespVO resp = excelImportService.importExcel(
+                ExcelImportTypeEnum.SUPPLIER, new ByteArrayInputStream(xlsx));
+
+        assertEquals(0, resp.getSuccessCount());
+        assertEquals(1, resp.getFailCount());
+        assertEquals(1, resp.getErrors().size());
+        assertTrue(resp.getErrors().get(0).getMessage().contains("含已删除记录"));
+        verify(supplierMapper, never()).insert((SupplierDO) any());
+    }
+
+    @Test
+    void testImportSupplier_success() throws IOException {
+        when(supplierMapper.selectByCodeIncludeDeleted("S001")).thenReturn(null);
+        String[][] rows = {{"S001", "甲公司", "张三", "13800000000", "1", ""}};
+        byte[] xlsx = buildXlsx(ExcelImportTypeEnum.SUPPLIER, rows);
+        ExcelImportRespVO resp = excelImportService.importExcel(
+                ExcelImportTypeEnum.SUPPLIER, new ByteArrayInputStream(xlsx));
+
+        assertEquals(1, resp.getTotal());
+        assertEquals(1, resp.getSuccessCount());
+        assertEquals(0, resp.getFailCount());
+        assertTrue(resp.getErrors().isEmpty());
+        verify(supplierMapper).insert((SupplierDO) any());
+    }
+
+    @Test
+    void testImportSupplier_headerMismatch() throws IOException {
+        final byte[] badXlsx;
+        try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = wb.createSheet("导入模板");
+            Row row = sheet.createRow(0);
+            row.createCell(0).setCellValue("错误表头");
+            wb.write(out);
+            badXlsx = out.toByteArray();
+        }
+        ServiceException ex = assertThrows(ServiceException.class, () -> excelImportService.importExcel(
+                ExcelImportTypeEnum.SUPPLIER, new ByteArrayInputStream(badXlsx)));
+        assertEquals(EXCEL_IMPORT_HEADER_INVALID.getCode(), ex.getCode());
+        verifyNoInteractions(supplierMapper);
+    }
+
+    /** 按枚举表头 + 给定数据行构造 xlsx（数据物理行号从 2 起） */
+    private byte[] buildXlsx(ExcelImportTypeEnum type, String[][] rows) throws IOException {
+        try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = wb.createSheet("导入模板");
+            Row header = sheet.createRow(0);
+            String[] headers = type.getHeaders();
+            for (int i = 0; i < headers.length; i++) {
+                header.createCell(i).setCellValue(headers[i]);
+            }
+            for (int r = 0; r < rows.length; r++) {
+                Row row = sheet.createRow(r + 1);
+                for (int c = 0; c < rows[r].length && c < headers.length; c++) {
+                    row.createCell(c).setCellValue(rows[r][c]);
+                }
+            }
+            wb.write(out);
+            return out.toByteArray();
+        }
+    }
+}
