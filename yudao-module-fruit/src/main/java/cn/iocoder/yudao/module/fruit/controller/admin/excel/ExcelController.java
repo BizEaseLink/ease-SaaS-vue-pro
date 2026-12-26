@@ -3,7 +3,9 @@ package cn.iocoder.yudao.module.fruit.controller.admin.excel;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.module.fruit.controller.admin.excel.vo.ExcelImportRespVO;
+import cn.iocoder.yudao.module.fruit.enums.ExcelExportTypeEnum;
 import cn.iocoder.yudao.module.fruit.enums.ExcelImportTypeEnum;
+import cn.iocoder.yudao.module.fruit.service.excel.ExcelExportService;
 import cn.iocoder.yudao.module.fruit.service.excel.ExcelImportService;
 import cn.iocoder.yudao.module.fruit.service.excel.ExcelTemplateService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,6 +42,8 @@ public class ExcelController {
     private ExcelTemplateService excelTemplateService;
     @Resource
     private ExcelImportService excelImportService;
+    @Resource
+    private ExcelExportService excelExportService;
 
     @GetMapping("/template")
     @Operation(summary = "下载导入模板")
@@ -81,6 +85,29 @@ public class ExcelController {
             throw exception(EXCEL_IMPORT_FILE_INVALID);
         }
         return success(excelImportService.importExcel(typeEnum, file.getInputStream()));
+    }
+
+    @GetMapping("/export")
+    @Operation(summary = "导出单据/报表 Excel（按权限过滤金额列，INV-17）")
+    @Parameter(name = "type", description = "导出类型", required = true, example = "RAW_RECEIPT")
+    @PreAuthorize("@ss.hasPermission('fruit:excel:export')")
+    public void exportExcel(@RequestParam("type") String type,
+                            @RequestParam(value = "startTime", required = false) String startTime,
+                            @RequestParam(value = "endTime", required = false) String endTime,
+                            @RequestParam(value = "status", required = false) String status,
+                            HttpServletResponse response) throws IOException {
+        ExcelExportTypeEnum typeEnum = ExcelExportTypeEnum.of(type);
+        if (typeEnum == null) {
+            throw exception(EXCEL_IMPORT_TYPE_UNKNOWN, type);
+        }
+        byte[] data = excelExportService.export(typeEnum, startTime, endTime, status);
+        String filename = URLEncoder.encode(typeEnum.getLabel() + ".xlsx", StandardCharsets.UTF_8.name())
+                .replaceAll("\\+", "%20");
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + filename);
+        response.getOutputStream().write(data);
+        response.flushBuffer();
     }
 
 }
