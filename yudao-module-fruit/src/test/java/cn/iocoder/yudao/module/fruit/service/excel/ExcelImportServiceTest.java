@@ -2,6 +2,8 @@ package cn.iocoder.yudao.module.fruit.service.excel;
 
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.module.fruit.controller.admin.excel.vo.ExcelImportRespVO;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.customer.CustomerDO;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.employee.EmployeeDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.supplier.SupplierDO;
 import cn.iocoder.yudao.module.fruit.dal.mysql.customer.CustomerMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.employee.EmployeeMapper;
@@ -145,6 +147,32 @@ public class ExcelImportServiceTest {
         assertEquals(0, resp.getFailCount());
         assertTrue(resp.getErrors().isEmpty());
         verify(supplierMapper).insert((SupplierDO) any());
+    }
+
+    @Test
+    void testImportMobileFormat_invalid_noWrite() throws IOException {
+        String[][] supplierRows = {{"S001", "甲公司", "张三", "not-a-phone", "1", ""}};
+        ExcelImportRespVO supplierResp = excelImportService.importExcel(
+                ExcelImportTypeEnum.SUPPLIER, new ByteArrayInputStream(buildXlsx(ExcelImportTypeEnum.SUPPLIER, supplierRows)));
+        assertEquals(0, supplierResp.getSuccessCount());
+        assertEquals(1, supplierResp.getFailCount());
+        assertEquals("联系电话", supplierResp.getErrors().get(0).getField());
+        assertTrue(supplierResp.getErrors().get(0).getMessage().contains("11 位"));
+        verify(supplierMapper, never()).insert((SupplierDO) any());
+
+        String[][] customerRows = {{"C001", "甲客户", "李四", "12345", "XX路", "1", ""}};
+        ExcelImportRespVO customerResp = excelImportService.importExcel(
+                ExcelImportTypeEnum.CUSTOMER, new ByteArrayInputStream(buildXlsx(ExcelImportTypeEnum.CUSTOMER, customerRows)));
+        assertEquals(0, customerResp.getSuccessCount());
+        assertEquals("联系电话", customerResp.getErrors().get(0).getField());
+        verify(customerMapper, never()).insert((CustomerDO) any());
+
+        String[][] employeeRows = {{"E001", "王五", "abc", "1", ""}};
+        ExcelImportRespVO employeeResp = excelImportService.importExcel(
+                ExcelImportTypeEnum.EMPLOYEE, new ByteArrayInputStream(buildXlsx(ExcelImportTypeEnum.EMPLOYEE, employeeRows)));
+        assertEquals(0, employeeResp.getSuccessCount());
+        assertEquals("手机号", employeeResp.getErrors().get(0).getField());
+        verify(employeeMapper, never()).insert((EmployeeDO) any());
     }
 
     @Test

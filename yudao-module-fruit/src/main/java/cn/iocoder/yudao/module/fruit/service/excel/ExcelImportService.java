@@ -40,6 +40,7 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.regex.Pattern;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.*;
@@ -61,6 +62,8 @@ public class ExcelImportService {
     private static final String HEADER_NAME_EMPLOYEE = "姓名";
     private static final String HEADER_STATUS = "状态";
     private static final String HEADER_REMARK = "备注";
+    /** 中国大陆手机号格式：11 位，1[3-9] 开头 */
+    private static final Pattern MOBILE_PATTERN = Pattern.compile("^1[3-9]\\d{9}$");
 
     @Resource
     private SupplierMapper supplierMapper;
@@ -196,6 +199,7 @@ public class ExcelImportService {
         List<ExcelImportErrorVO> errors = new ArrayList<>();
         for (RowData row : rows) {
             requireText(row, HEADER_NAME, "名称", errors);
+            validateMobile(row, "联系电话", errors);
             validateStatus(row, errors);
         }
         validateCodeUnique(rows, errors, HEADER_CODE,
@@ -207,6 +211,7 @@ public class ExcelImportService {
         List<ExcelImportErrorVO> errors = new ArrayList<>();
         for (RowData row : rows) {
             requireText(row, HEADER_NAME, "名称", errors);
+            validateMobile(row, "联系电话", errors);
             validateStatus(row, errors);
         }
         validateCodeUnique(rows, errors, HEADER_CODE,
@@ -218,6 +223,7 @@ public class ExcelImportService {
         List<ExcelImportErrorVO> errors = new ArrayList<>();
         for (RowData row : rows) {
             requireText(row, HEADER_NAME_EMPLOYEE, "姓名", errors);
+            validateMobile(row, "手机号", errors);
             validateStatus(row, errors);
         }
         validateCodeUnique(rows, errors, HEADER_CODE,
@@ -294,6 +300,17 @@ public class ExcelImportService {
     private void requireText(RowData row, String header, String fieldLabel, List<ExcelImportErrorVO> errors) {
         if (StrUtil.isBlank(row.get(header))) {
             errors.add(new ExcelImportErrorVO(row.rowNum, fieldLabel, fieldLabel + "不能为空"));
+        }
+    }
+
+    /** 联系电话/手机号：留空跳过，填写则须为 11 位中国大陆手机号 */
+    private void validateMobile(RowData row, String fieldLabel, List<ExcelImportErrorVO> errors) {
+        String value = row.get(fieldLabel);
+        if (StrUtil.isBlank(value)) {
+            return;
+        }
+        if (!MOBILE_PATTERN.matcher(value.trim()).matches()) {
+            errors.add(new ExcelImportErrorVO(row.rowNum, fieldLabel, fieldLabel + "须为 11 位中国大陆手机号"));
         }
     }
 
