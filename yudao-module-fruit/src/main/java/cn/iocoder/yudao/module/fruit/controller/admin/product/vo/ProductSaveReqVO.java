@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.fruit.controller.admin.product.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
+import java.math.BigDecimal;
 import java.util.*;
 import javax.validation.constraints.*;
 
@@ -38,6 +39,10 @@ public class ProductSaveReqVO {
     @Schema(description = "状态（0开启 1停用）", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "状态（0开启 1停用）不能为空")
     private Integer status;
+
+    @Schema(description = "安全库存阈值（kg，低于此值触发低库存预警；留空不预警）", example = "1000.000")
+    @DecimalMin(value = "0", message = "安全库存不能为负数")
+    private BigDecimal safeStock;
 
     @Schema(description = "备注", example = "随便")
     private String remark;

@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.fruit.controller.admin.product.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
+import java.math.BigDecimal;
 import java.util.*;
 import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDateTime;
@@ -47,6 +48,10 @@ public class ProductRespVO {
     @ExcelProperty(value = "状态（0开启 1停用）", converter = DictConvert.class)
     @DictFormat("common_status") // TODO 代码优化：建议设置到对应的 DictTypeConstants 枚举类中
     private Integer status;
+
+    @Schema(description = "安全库存阈值（kg）", example = "1000.000")
+    @ExcelProperty("安全库存(kg)")
+    private BigDecimal safeStock;
 
     @Schema(description = "备注", example = "随便")
     @ExcelProperty("备注")
