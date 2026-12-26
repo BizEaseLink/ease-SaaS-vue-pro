@@ -1,0 +1,33 @@
+# =============================================================
+# 阶段 8 测试环境配置（BE-8.8 / D41）
+# 启动：java -jar yudao-server.jar --spring.profiles.active=test
+# 所有敏感凭据仅由环境变量注入，仓库中不允许明文口令
+# =============================================================
+server:
+  port: ${SERVER_PORT:48080}
+
+spring:
+  datasource:
+    dynamic:
+      primary: master
+      datasource:
+        master:
+          url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:ease_saas_test}?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+          username: ${DB_USER:root}
+          password: ${DB_PASSWORD:}
+          driver-class-name: com.mysql.cj.jdbc.Driver
+  redis:
+    host: ${REDIS_HOST:127.0.0.1}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    database: ${REDIS_DB:1}
+
+# 阶段 8 打印/报告/备份配置
+fruit:
+  print:
+    adapter: ${FRUIT_PRINT_ADAPTER:BROWSER} # BROWSER / SDK / COMMAND
+  word-report:
+    template-path: ${FRUIT_WORD_TEMPLATE_PATH:} # 留空使用内置默认检验报告模板；可指向企业既有 .docx
+  backup:
+    enabled: ${FRUIT_BACKUP_ENABLED:false}
+    script-path: ${FRUIT_BACKUP_SCRIPT:scripts/backup/mysql-backup.sh}

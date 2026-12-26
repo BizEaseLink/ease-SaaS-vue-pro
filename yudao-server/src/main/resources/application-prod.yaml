@@ -1,0 +1,35 @@
+# =============================================================
+# 阶段 8 生产环境配置模板（BE-8.8 / D41）
+# 启动：java -jar yudao-server.jar --spring.profiles.active=prod
+# 必须设置环境变量：DB_HOST / DB_NAME / DB_USER / DB_PASSWORD / REDIS_HOST / REDIS_PASSWORD
+# 开启备份时额外设置：FRUIT_BACKUP_ENABLED=true、MYSQL_PWD、BACKUP_DIR、DB_HOST/DB_USER/DB_NAME
+# 严禁在代码或配置文件中写入明文口令
+# =============================================================
+server:
+  port: ${SERVER_PORT:48080}
+  forward-headers-strategy: framework
+
+spring:
+  datasource:
+    dynamic:
+      primary: master
+      datasource:
+        master:
+          url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/${DB_NAME}?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+          username: ${DB_USER}
+          password: ${DB_PASSWORD}
+          driver-class-name: com.mysql.cj.jdbc.Driver
+  redis:
+    host: ${REDIS_HOST}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD}
+    database: ${REDIS_DB:0}
+
+fruit:
+  print:
+    adapter: ${FRUIT_PRINT_ADAPTER:BROWSER}
+  word-report:
+    template-path: ${FRUIT_WORD_TEMPLATE_PATH:}
+  backup:
+    enabled: ${FRUIT_BACKUP_ENABLED:false}
+    script-path: ${FRUIT_BACKUP_SCRIPT:scripts/backup/mysql-backup.sh}
