@@ -263,4 +263,11 @@ public interface ErrorCodeConstants {
     ErrorCode EXCEL_IMPORT_FILE_INVALID = new ErrorCode(1_100_000_176, "Excel 文件格式错误，请使用系统提供的模板生成 xlsx 文件");
     ErrorCode EXCEL_IMPORT_HEADER_INVALID = new ErrorCode(1_100_000_177, "Excel 表头不匹配，请使用系统提供的模板生成文件");
 
+    // ========== 标签模板与版本（阶段 8，BE-8.2） ==========
+    ErrorCode LABEL_TEMPLATE_NOT_EXISTS = new ErrorCode(1_100_000_178, "标签模板不存在");
+    ErrorCode LABEL_TEMPLATE_CODE_DUPLICATE = new ErrorCode(1_100_000_179, "标签模板编码已存在（含已删除记录，暂不可复用）");
+    ErrorCode LABEL_TEMPLATE_JSON_INVALID = new ErrorCode(1_100_000_180, "标签模板 JSON 非法：{}");
+    ErrorCode LABEL_TEMPLATE_VERSION_NOT_EXISTS = new ErrorCode(1_100_000_181, "标签模板版本不存在");
+    ErrorCode LABEL_TEMPLATE_STATUS_INVALID = new ErrorCode(1_100_000_182, "标签模板状态非法（仅支持 ENABLED / DISABLED）");
+
 }
