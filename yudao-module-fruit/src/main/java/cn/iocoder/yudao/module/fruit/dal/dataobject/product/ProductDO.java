@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.fruit.dal.dataobject.product;
 
 import lombok.*;
 import java.util.*;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalDateTime;
 import com.baomidou.mybatisplus.annotation.*;
@@ -55,6 +56,10 @@ public class ProductDO extends TenantBaseDO {
      * 枚举 {@link TODO common_status 对应的类}
      */
     private Integer status;
+    /**
+     * 安全库存阈值（kg，低于此值触发低库存预警）
+     */
+    private BigDecimal safeStock;
     /**
      * 备注
      */

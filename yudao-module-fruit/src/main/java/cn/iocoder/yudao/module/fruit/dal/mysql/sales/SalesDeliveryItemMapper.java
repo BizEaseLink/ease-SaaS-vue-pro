@@ -41,4 +41,15 @@ public interface SalesDeliveryItemMapper extends BaseMapperX<SalesDeliveryItemDO
                 .set(SalesDeliveryItemDO::getAmount, amount));
     }
 
+    /** 看板排名：按产品汇总已确认发货明细金额（按确认时间，D36），返回 product_id/amount */
+    @org.apache.ibatis.annotations.Select("SELECT i.product_id AS targetId, "
+            + "CAST(SUM(i.amount) AS DECIMAL(14,2)) AS amount "
+            + "FROM fruit_sales_delivery_item i "
+            + "JOIN fruit_sales_delivery d ON d.id = i.delivery_id AND d.deleted = 0 "
+            + "WHERE d.status = 'CONFIRMED' AND i.deleted = 0 "
+            + "AND d.confirm_time BETWEEN #{start} AND #{end} AND i.product_id IS NOT NULL "
+            + "GROUP BY i.product_id ORDER BY amount DESC")
+    List<java.util.Map<String, Object>> selectProductRank(@org.apache.ibatis.annotations.Param("start") java.time.LocalDateTime start,
+            @org.apache.ibatis.annotations.Param("end") java.time.LocalDateTime end);
+
 }

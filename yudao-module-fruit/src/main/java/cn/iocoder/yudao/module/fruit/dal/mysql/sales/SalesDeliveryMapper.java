@@ -59,4 +59,13 @@ public interface SalesDeliveryMapper extends BaseMapperX<SalesDeliveryDO> {
     java.math.BigDecimal sumConfirmedAmountByTimeRange(@org.apache.ibatis.annotations.Param("start") java.time.LocalDateTime start,
             @org.apache.ibatis.annotations.Param("end") java.time.LocalDateTime end);
 
+    /** 看板排名：按客户汇总已确认发货金额（按确认时间，D36），返回 customer_id/amount */
+    @org.apache.ibatis.annotations.Select("SELECT customer_id AS targetId, "
+            + "CAST(SUM(total_amount) AS DECIMAL(14,2)) AS amount "
+            + "FROM fruit_sales_delivery WHERE status = 'CONFIRMED' AND deleted = 0 "
+            + "AND confirm_time BETWEEN #{start} AND #{end} AND customer_id IS NOT NULL "
+            + "GROUP BY customer_id ORDER BY amount DESC")
+    List<java.util.Map<String, Object>> selectCustomerRank(@org.apache.ibatis.annotations.Param("start") java.time.LocalDateTime start,
+            @org.apache.ibatis.annotations.Param("end") java.time.LocalDateTime end);
+
 }

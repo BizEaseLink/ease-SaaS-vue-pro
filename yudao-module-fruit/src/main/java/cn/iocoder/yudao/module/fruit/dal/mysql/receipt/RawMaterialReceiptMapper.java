@@ -68,4 +68,13 @@ public interface RawMaterialReceiptMapper extends BaseMapperX<RawMaterialReceipt
     java.math.BigDecimal sumConfirmedAmountByDateRange(@org.apache.ibatis.annotations.Param("start") java.time.LocalDate start,
             @org.apache.ibatis.annotations.Param("end") java.time.LocalDate end);
 
+    /** 看板排名：按供应商汇总已确认验收采购金额（按验收日，D36），返回 supplier_id/amount */
+    @org.apache.ibatis.annotations.Select("SELECT supplier_id AS targetId, "
+            + "CAST(SUM(total_amount) AS DECIMAL(14,2)) AS amount "
+            + "FROM fruit_raw_material_receipt WHERE status = 'CONFIRMED' AND deleted = 0 "
+            + "AND receipt_date BETWEEN #{start} AND #{end} AND supplier_id IS NOT NULL "
+            + "GROUP BY supplier_id ORDER BY amount DESC")
+    List<java.util.Map<String, Object>> selectSupplierRank(@org.apache.ibatis.annotations.Param("start") java.time.LocalDate start,
+            @org.apache.ibatis.annotations.Param("end") java.time.LocalDate end);
+
 }

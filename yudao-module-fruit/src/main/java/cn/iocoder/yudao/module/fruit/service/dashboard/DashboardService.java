@@ -2,6 +2,8 @@ package cn.iocoder.yudao.module.fruit.service.dashboard;
 
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardDrillItemVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardDrillReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardRankReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardRankRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardTrendReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardTrendRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.GrossMarginRespVO;
@@ -51,5 +53,17 @@ public interface DashboardService {
      * @return 趋势时间桶列表（按时间升序）
      */
     DashboardTrendRespVO getTrend(DashboardTrendReqVO reqVO);
+
+    /**
+     * 排名查询（阶段A rank 端点，按 type + dimension 返回排名列表）
+     *
+     * <p>type：CUSTOMER（按客户汇总已确认发货金额）/ PRODUCT（按产品汇总已确认发货明细金额）
+     * / SUPPLIER（按供应商汇总已确认验收采购金额）。dimension：day → 今日，month → 本月。
+     * 按金额降序返回，含排名序号（从 1 开始）。
+     *
+     * @param reqVO 排名条件（type + dimension + limit）
+     * @return 排名列表（按金额降序）
+     */
+    DashboardRankRespVO getRank(DashboardRankReqVO reqVO);
 
 }

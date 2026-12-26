@@ -11,6 +11,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardDrillItemVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardDrillReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardRankReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardRankRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardTrendReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardTrendRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.GrossMarginRespVO;
@@ -56,6 +58,13 @@ public class DashboardController {
     @PreAuthorize("@ss.hasPermission('fruit:dashboard:query')")
     public CommonResult<DashboardTrendRespVO> trend(@Valid DashboardTrendReqVO reqVO) {
         return success(dashboardService.getTrend(reqVO));
+    }
+
+    @GetMapping("/rank")
+    @Operation(summary = "获得经营看板排名（type + dimension → 排名列表，按金额降序含序号）")
+    @PreAuthorize("@ss.hasPermission('fruit:dashboard:query')")
+    public CommonResult<DashboardRankRespVO> rank(@Valid DashboardRankReqVO reqVO) {
+        return success(dashboardService.getRank(reqVO));
     }
 
 }

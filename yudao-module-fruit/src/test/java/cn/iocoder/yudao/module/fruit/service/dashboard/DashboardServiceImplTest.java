@@ -3,18 +3,25 @@ package cn.iocoder.yudao.module.fruit.service.dashboard;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardDrillItemVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardDrillReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardRankReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardRankRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardTrendReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardTrendRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.GrossMarginRespVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.LowStockVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.OverviewRespVO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.batch.ProductionBatchDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.cost.FruitSalesCostDetailDO;
-import cn.iocoder.yudao.module.fruit.dal.dataobject.receipt.RawMaterialReceiptDO;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.customer.CustomerDO;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.inventory.InventoryBalanceDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.inventory.inbound.ProductInboundItemDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.product.ProductDO;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.receipt.RawMaterialReceiptDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.sales.SalesDeliveryDO;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.supplier.SupplierDO;
 import cn.iocoder.yudao.module.fruit.dal.mysql.batch.ProductionBatchMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.cost.FruitSalesCostDetailMapper;
+import cn.iocoder.yudao.module.fruit.dal.mysql.customer.CustomerMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.inventory.InventoryBalanceMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.inventory.inbound.ProductInboundItemMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.inventory.inbound.ProductInboundMapper;
@@ -23,8 +30,10 @@ import cn.iocoder.yudao.module.fruit.dal.mysql.receipt.RawMaterialReceiptMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.sales.AccountsReceivableMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.sales.ClaimMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.sales.CustomerReceiptMapper;
+import cn.iocoder.yudao.module.fruit.dal.mysql.sales.SalesDeliveryItemMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.sales.SalesDeliveryMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.sales.SalesDiscountMapper;
+import cn.iocoder.yudao.module.fruit.dal.mysql.supplier.SupplierMapper;
 import cn.iocoder.yudao.module.fruit.service.product.ProductService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -32,7 +41,14 @@ import org.springframework.context.annotation.Import;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.DASHBOARD_QUERY_PARAM_INVALID;
@@ -80,6 +96,12 @@ public class DashboardServiceImplTest extends BaseDbUnitTest {
     private AccountsReceivableMapper arMapper;
     @MockBean
     private ProductService productService;
+    @MockBean
+    private SalesDeliveryItemMapper salesDeliveryItemMapper;
+    @MockBean
+    private CustomerMapper customerMapper;
+    @MockBean
+    private SupplierMapper supplierMapper;
 
     @Test
     void testGetGrossMargin_normal() {
@@ -251,4 +273,139 @@ public class DashboardServiceImplTest extends BaseDbUnitTest {
         assertServiceException(() -> dashboardService.getTrend(reqVO), DASHBOARD_QUERY_PARAM_INVALID);
     }
 
+    @Test
+    void testGetRank_customer_month() {
+        // 客户排名：后端按 amount 降序赋序号，名称经 customerMapper.selectById 解析
+        when(deliveryMapper.selectCustomerRank(any(LocalDateTime.class), any(LocalDateTime.class)))
+                .thenReturn(Arrays.asList(
+                        buildMap("targetId", 1L, "amount", new BigDecimal("5000")),
+                        buildMap("targetId", 2L, "amount", new BigDecimal("3000"))
+                ));
+        when(customerMapper.selectById(1L)).thenReturn(new CustomerDO().setId(1L).setName("甲客户"));
+        when(customerMapper.selectById(2L)).thenReturn(new CustomerDO().setId(2L).setName("乙客户"));
+
+        DashboardRankReqVO reqVO = new DashboardRankReqVO();
+        reqVO.setType("CUSTOMER");
+        reqVO.setDimension("month");
+        DashboardRankRespVO resp = dashboardService.getRank(reqVO);
+
+        assertEquals("CUSTOMER", resp.getType());
+        assertEquals(2, resp.getList().size());
+        assertEquals(1, resp.getList().get(0).getRank());
+        assertEquals(1L, resp.getList().get(0).getTargetId());
+        assertEquals("甲客户", resp.getList().get(0).getTargetName());
+        assertEquals(new BigDecimal("5000"), resp.getList().get(0).getAmount());
+        assertEquals(2, resp.getList().get(1).getRank());
+        assertEquals(2L, resp.getList().get(1).getTargetId());
+        assertEquals("乙客户", resp.getList().get(1).getTargetName());
+    }
+
+    @Test
+    void testGetRank_product_month() {
+        // 产品排名：销售明细按产品聚合，名称经 productService.getProduct 解析
+        when(salesDeliveryItemMapper.selectProductRank(any(LocalDateTime.class), any(LocalDateTime.class)))
+                .thenReturn(Collections.singletonList(
+                        buildMap("targetId", 7L, "amount", new BigDecimal("800"))
+                ));
+        when(productService.getProduct(7L)).thenReturn(new ProductDO().setId(7L).setName("成品果脯"));
+
+        DashboardRankReqVO reqVO = new DashboardRankReqVO();
+        reqVO.setType("PRODUCT");
+        reqVO.setDimension("month");
+        DashboardRankRespVO resp = dashboardService.getRank(reqVO);
+
+        assertEquals(1, resp.getList().size());
+        assertEquals(7L, resp.getList().get(0).getTargetId());
+        assertEquals("成品果脯", resp.getList().get(0).getTargetName());
+        assertEquals(new BigDecimal("800"), resp.getList().get(0).getAmount());
+    }
+
+    @Test
+    void testGetRank_supplier_month() {
+        // 供应商排名：原料验收按供应商聚合，名称经 supplierMapper.selectById 解析
+        when(receiptMapper.selectSupplierRank(any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(Collections.singletonList(
+                        buildMap("targetId", 9L, "amount", new BigDecimal("12000"))
+                ));
+        when(supplierMapper.selectById(9L)).thenReturn(new SupplierDO().setId(9L).setName("果农合作社"));
+
+        DashboardRankReqVO reqVO = new DashboardRankReqVO();
+        reqVO.setType("SUPPLIER");
+        reqVO.setDimension("month");
+        DashboardRankRespVO resp = dashboardService.getRank(reqVO);
+
+        assertEquals(1, resp.getList().size());
+        assertEquals(9L, resp.getList().get(0).getTargetId());
+        assertEquals("果农合作社", resp.getList().get(0).getTargetName());
+        assertEquals(new BigDecimal("12000"), resp.getList().get(0).getAmount());
+    }
+
+    @Test
+    void testGetRank_invalidType() {
+        DashboardRankReqVO reqVO = new DashboardRankReqVO();
+        reqVO.setType("INVALID");
+        reqVO.setDimension("month");
+        assertServiceException(() -> dashboardService.getRank(reqVO), DASHBOARD_QUERY_PARAM_INVALID);
+    }
+
+    @Test
+    void testGetRank_invalidDimension() {
+        DashboardRankReqVO reqVO = new DashboardRankReqVO();
+        reqVO.setType("CUSTOMER");
+        reqVO.setDimension("invalid");
+        assertServiceException(() -> dashboardService.getRank(reqVO), DASHBOARD_QUERY_PARAM_INVALID);
+    }
+
+    @Test
+    void testGetOverview_lowStock() {
+        // 低库存预警：库存 < 安全库存阈值的 SKU 进 lowStock，按缺额升序（最紧急在前）
+        // 果脯 600 < 1000（缺额 400）预警，果干 2000 >= 1000 不预警，
+        // 无库存余额行的产品（库存 0 < 500，缺额 500）也须预警
+        when(inventoryBalanceMapper.sumStockGroupByProduct()).thenReturn(Arrays.asList(
+                new InventoryBalanceDO().setProductId(1L).setQuantity(new BigDecimal("600")),
+                new InventoryBalanceDO().setProductId(2L).setQuantity(new BigDecimal("2000"))
+        ));
+        when(productService.getProductList()).thenReturn(Arrays.asList(
+                new ProductDO().setId(1L).setName("成品果脯").setSafeStock(new BigDecimal("1000")),
+                new ProductDO().setId(2L).setName("果干").setSafeStock(new BigDecimal("1000")),
+                new ProductDO().setId(3L).setName("无库存成品").setSafeStock(new BigDecimal("500"))));
+        // 其余总览指标 mock 为 0 / 空，聚焦 lowStock
+        when(receiptMapper.sumConfirmedWeightByDateRange(any(), any())).thenReturn(BigDecimal.ZERO);
+        when(receiptMapper.sumConfirmedAmountByDateRange(any(), any())).thenReturn(BigDecimal.ZERO);
+        when(productInboundMapper.sumConfirmedWeightByTimeRange(any(), any())).thenReturn(BigDecimal.ZERO);
+        when(deliveryMapper.sumConfirmedAmountByTimeRange(any(), any())).thenReturn(BigDecimal.ZERO);
+        when(deliveryMapper.sumConfirmedTotalAmount()).thenReturn(BigDecimal.ZERO);
+        when(customerReceiptMapper.sumConfirmedAmountByTimeRange(any(), any())).thenReturn(BigDecimal.ZERO);
+        when(claimMapper.sumConfirmedAmountByTimeRange(any(), any())).thenReturn(BigDecimal.ZERO);
+        when(discountMapper.sumConfirmedAmountByTimeRange(any(), any())).thenReturn(BigDecimal.ZERO);
+        when(discountMapper.sumConfirmedAmount()).thenReturn(BigDecimal.ZERO);
+        when(payrollDetailMapper.sumAmountByDateRange(any(), any())).thenReturn(BigDecimal.ZERO);
+        when(arMapper.sumBalanceAmount()).thenReturn(BigDecimal.ZERO);
+        when(salesCostDetailMapper.sumEstimatedCostAmount()).thenReturn(BigDecimal.ZERO);
+        when(salesCostDetailMapper.selectPendingList()).thenReturn(Collections.emptyList());
+        when(inboundItemMapper.sumOutputWeightGroupByProduct()).thenReturn(Collections.emptyList());
+
+        OverviewRespVO vo = dashboardService.getOverview();
+
+        assertEquals(2, vo.getLowStock().size());
+        // 按缺额升序（沿用既有口径）
+        assertEquals(1L, vo.getLowStock().get(0).getProductId());
+        assertEquals("成品果脯", vo.getLowStock().get(0).getProductName());
+        assertEquals(new BigDecimal("600"), vo.getLowStock().get(0).getStockWeight());
+        assertEquals(new BigDecimal("1000"), vo.getLowStock().get(0).getSafeStock());
+        assertEquals(new BigDecimal("400"), vo.getLowStock().get(0).getShortage());
+        assertEquals(3L, vo.getLowStock().get(1).getProductId());
+        assertEquals("无库存成品", vo.getLowStock().get(1).getProductName());
+        assertEquals(new BigDecimal("0"), vo.getLowStock().get(1).getStockWeight());
+        assertEquals(new BigDecimal("500"), vo.getLowStock().get(1).getShortage());
+    }
+
+    // ========== 测试辅助 ==========
+
+    private Map<String, Object> buildMap(String k1, Object v1, String k2, Object v2) {
+        Map<String, Object> m = new HashMap<>();
+        m.put(k1, v1);
+        m.put(k2, v2);
+        return m;
+    }
 }

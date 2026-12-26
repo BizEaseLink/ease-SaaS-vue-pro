@@ -23,6 +23,9 @@ public class OverviewRespVO {
     @Schema(description = "各 SKU 成品产量与库存")
     private List<InventorySkuVO> inventory;
 
+    @Schema(description = "低库存预警清单（库存 < 安全库存阈值的 SKU）")
+    private List<LowStockVO> lowStock;
+
     @Schema(description = "估算毛利概览（全量，含待核算批次清单）")
     private GrossMarginRespVO grossMargin;
 

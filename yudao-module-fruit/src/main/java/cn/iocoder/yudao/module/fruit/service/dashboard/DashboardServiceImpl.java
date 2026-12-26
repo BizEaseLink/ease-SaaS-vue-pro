@@ -17,15 +17,20 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardDrillItemVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardDrillReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardRankItemVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardRankReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardRankRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardTrendReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardTrendRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.GrossMarginRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.InventorySkuVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.LowStockVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.OverviewMetricsVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.OverviewRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.PendingBatchItemVO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.batch.ProductionBatchDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.cost.FruitSalesCostDetailDO;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.customer.CustomerDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.inventory.InventoryBalanceDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.inventory.inbound.ProductInboundItemDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.payroll.FruitPayrollDetailDO;
@@ -35,8 +40,10 @@ import cn.iocoder.yudao.module.fruit.dal.dataobject.sales.ClaimDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.sales.CustomerReceiptDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.sales.SalesDeliveryDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.sales.SalesDiscountDO;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.supplier.SupplierDO;
 import cn.iocoder.yudao.module.fruit.dal.mysql.batch.ProductionBatchMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.cost.FruitSalesCostDetailMapper;
+import cn.iocoder.yudao.module.fruit.dal.mysql.customer.CustomerMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.inventory.InventoryBalanceMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.inventory.inbound.ProductInboundMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.inventory.inbound.ProductInboundItemMapper;
@@ -45,8 +52,10 @@ import cn.iocoder.yudao.module.fruit.dal.mysql.receipt.RawMaterialReceiptMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.sales.AccountsReceivableMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.sales.ClaimMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.sales.CustomerReceiptMapper;
+import cn.iocoder.yudao.module.fruit.dal.mysql.sales.SalesDeliveryItemMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.sales.SalesDeliveryMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.sales.SalesDiscountMapper;
+import cn.iocoder.yudao.module.fruit.dal.mysql.supplier.SupplierMapper;
 import cn.iocoder.yudao.module.fruit.service.product.ProductService;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -78,6 +87,8 @@ public class DashboardServiceImpl implements DashboardService {
     @Resource
     private SalesDeliveryMapper deliveryMapper;
     @Resource
+    private SalesDeliveryItemMapper deliveryItemMapper;
+    @Resource
     private SalesDiscountMapper discountMapper;
     @Resource
     private FruitSalesCostDetailMapper salesCostDetailMapper;
@@ -85,6 +96,10 @@ public class DashboardServiceImpl implements DashboardService {
     private ProductionBatchMapper batchMapper;
     @Resource
     private RawMaterialReceiptMapper receiptMapper;
+    @Resource
+    private CustomerMapper customerMapper;
+    @Resource
+    private SupplierMapper supplierMapper;
     @Resource
     private ProductInboundMapper productInboundMapper;
     @Resource
@@ -154,6 +169,7 @@ public class DashboardServiceImpl implements DashboardService {
         vo.setDay(buildMetrics(today, today));
         vo.setMonth(buildMetrics(thisMonth.atDay(1), thisMonth.atEndOfMonth()));
         vo.setInventory(buildInventory());
+        vo.setLowStock(buildLowStock());
         vo.setGrossMargin(getGrossMargin());
         // 待核算：从毛利概览的待核算批次清单取数量与原因
         List<PendingBatchItemVO> pending = vo.getGrossMargin().getPendingBatches();
@@ -223,6 +239,36 @@ public class DashboardServiceImpl implements DashboardService {
             sku.setStockWeight(stockByProduct.getOrDefault(productId, BigDecimal.ZERO));
             list.add(sku);
         }
+        return list;
+    }
+
+    /** 低库存预警：库存 < 安全库存阈值的 SKU，按缺额升序（最紧急在前） */
+    private List<LowStockVO> buildLowStock() {
+        Map<Long, BigDecimal> stockByProduct = new HashMap<>();
+        List<InventoryBalanceDO> stocks = inventoryBalanceMapper.sumStockGroupByProduct();
+        if (CollUtil.isNotEmpty(stocks)) {
+            for (InventoryBalanceDO s : stocks) {
+                if (s.getProductId() != null) {
+                    stockByProduct.merge(s.getProductId(), s.getQuantity(), BigDecimal::add);
+                }
+            }
+        }
+        List<LowStockVO> list = new ArrayList<>();
+        // 遍历所有配置安全库存的产品，含尚无库存余额行（库存 0）的产品，避免漏报最紧急缺口
+        for (ProductDO product : productService.getProductList()) {
+            if (product == null || product.getSafeStock() == null) continue;
+            BigDecimal stock = stockByProduct.getOrDefault(product.getId(), BigDecimal.ZERO);
+            if (stock.compareTo(product.getSafeStock()) < 0) {
+                LowStockVO vo = new LowStockVO();
+                vo.setProductId(product.getId());
+                vo.setProductName(product.getName());
+                vo.setStockWeight(stock);
+                vo.setSafeStock(product.getSafeStock());
+                vo.setShortage(product.getSafeStock().subtract(stock));
+                list.add(vo);
+            }
+        }
+        list.sort(Comparator.comparing(LowStockVO::getShortage));
         return list;
     }
 
@@ -498,6 +544,89 @@ public class DashboardServiceImpl implements DashboardService {
                     amountByBucket.get(key).setScale(AMOUNT_SCALE, RoundingMode.HALF_UP)));
         }
         return resp;
+    }
+
+    @Override
+    public DashboardRankRespVO getRank(DashboardRankReqVO reqVO) {
+        String type = reqVO.getType() == null ? "" : reqVO.getType().toUpperCase();
+        String dimension = reqVO.getDimension() == null ? "month" : reqVO.getDimension().toLowerCase();
+        if (!"CUSTOMER".equals(type) && !"PRODUCT".equals(type) && !"SUPPLIER".equals(type)) {
+            throw exception(DASHBOARD_QUERY_PARAM_INVALID);
+        }
+        if (!"day".equals(dimension) && !"month".equals(dimension)) {
+            throw exception(DASHBOARD_QUERY_PARAM_INVALID);
+        }
+        int limit = reqVO.getLimit() == null || reqVO.getLimit() <= 0 ? 10 : reqVO.getLimit();
+
+        LocalDate today = LocalDate.now();
+        LocalDate start = "day".equals(dimension) ? today : today.withDayOfMonth(1);
+        LocalDate end = "day".equals(dimension) ? today : today.withDayOfMonth(today.lengthOfMonth());
+
+        // 按 type 查询聚合结果（SQL 已按金额降序）
+        List<Map<String, Object>> rows;
+        if ("CUSTOMER".equals(type)) {
+            rows = deliveryMapper.selectCustomerRank(start.atStartOfDay(), end.atTime(23, 59, 59));
+        } else if ("PRODUCT".equals(type)) {
+            rows = deliveryItemMapper.selectProductRank(start.atStartOfDay(), end.atTime(23, 59, 59));
+        } else {
+            rows = receiptMapper.selectSupplierRank(start, end);
+        }
+
+        DashboardRankRespVO resp = new DashboardRankRespVO();
+        resp.setType(type);
+        if (CollUtil.isEmpty(rows)) {
+            return resp;
+        }
+        int rank = 0;
+        for (Map<String, Object> row : rows) {
+            if (rank >= limit) break;
+            rank++;
+            Long targetId = toLong(row.get("targetId"));
+            if (targetId == null) continue;
+            BigDecimal amount = toBigDecimal(row.get("amount"));
+            DashboardRankItemVO item = new DashboardRankItemVO();
+            item.setRank(rank);
+            item.setTargetId(targetId);
+            item.setTargetName(resolveName(type, targetId));
+            item.setAmount(amount);
+            resp.getList().add(item);
+        }
+        return resp;
+    }
+
+    /** 查询主体名称（客户名 / 产品名 / 供应商名） */
+    private String resolveName(String type, Long targetId) {
+        if ("CUSTOMER".equals(type)) {
+            CustomerDO c = customerMapper.selectById(targetId);
+            return c != null ? c.getName() : null;
+        }
+        if ("PRODUCT".equals(type)) {
+            ProductDO p = productService.getProduct(targetId);
+            return p != null ? p.getName() : null;
+        }
+        SupplierDO s = supplierMapper.selectById(targetId);
+        return s != null ? s.getName() : null;
+    }
+
+    private Long toLong(Object v) {
+        if (v == null) return null;
+        if (v instanceof Number) return ((Number) v).longValue();
+        try {
+            return Long.valueOf(v.toString());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private BigDecimal toBigDecimal(Object v) {
+        if (v == null) return BigDecimal.ZERO;
+        if (v instanceof BigDecimal) return (BigDecimal) v;
+        if (v instanceof Number) return new BigDecimal(v.toString());
+        try {
+            return new BigDecimal(v.toString());
+        } catch (NumberFormatException e) {
+            return BigDecimal.ZERO;
+        }
     }
 
     /** LocalDateTime → LocalDate（startTime 取当日，endTime 取当日） */
