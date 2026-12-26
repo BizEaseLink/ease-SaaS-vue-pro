@@ -20,8 +20,22 @@ import cn.iocoder.yudao.module.fruit.dal.mysql.supplier.SupplierMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.type.FruitTypeMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.warehouse.WarehouseMapper;
 import cn.iocoder.yudao.module.fruit.enums.ExcelImportTypeEnum;
+import cn.iocoder.yudao.module.fruit.controller.admin.inventory.vo.inbound.ProductInboundSaveReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.inventory.vo.inbound.ProductInboundItemSaveReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.inventory.vo.outbound.ProductOutboundSaveReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.inventory.vo.outbound.ProductOutboundItemSaveReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.receipt.vo.RawMaterialReceiptSaveReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.receipt.vo.RawMaterialReceiptItemSaveReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.record.vo.ProductionRecordSaveReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.sales.vo.delivery.SalesDeliverySaveReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.sales.vo.delivery.SalesDeliveryItemSaveReqVO;
 import cn.iocoder.yudao.module.fruit.enums.coderule.CodeRuleBizTypeEnum;
 import cn.iocoder.yudao.module.fruit.service.coderule.CodeRuleService;
+import cn.iocoder.yudao.module.fruit.service.inventory.ProductInboundService;
+import cn.iocoder.yudao.module.fruit.service.inventory.ProductOutboundService;
+import cn.iocoder.yudao.module.fruit.service.receipt.RawMaterialReceiptService;
+import cn.iocoder.yudao.module.fruit.service.record.ProductionRecordService;
+import cn.iocoder.yudao.module.fruit.service.sales.SalesDeliveryService;
 import cn.iocoder.yudao.module.system.api.dict.DictDataApi;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.DataFormatter;
@@ -83,6 +97,17 @@ public class ExcelImportService {
     private CodeRuleService codeRuleService;
     @Resource
     private DictDataApi dictDataApi;
+    @Resource
+    private RawMaterialReceiptService rawMaterialReceiptService;
+    @Resource
+    private ProductionRecordService productionRecordService;
+    @Resource
+    private ProductInboundService productInboundService;
+    @Resource
+    private ProductOutboundService productOutboundService;
+    @Resource
+    private SalesDeliveryService salesDeliveryService;
+
 
     /**
      * 导入 Excel
@@ -93,7 +118,7 @@ public class ExcelImportService {
      */
     @Transactional(rollbackFor = Exception.class)
     public ExcelImportRespVO importExcel(ExcelImportTypeEnum type, InputStream in) {
-        List<RowData> rows = parseWorkbook(in, type);
+        List<ExcelImportRowData> rows = parseWorkbook(in, type);
         ExcelImportRespVO resp = new ExcelImportRespVO();
         resp.setTotal(rows.size());
         if (rows.isEmpty()) {
@@ -111,8 +136,13 @@ public class ExcelImportService {
             return resp;
         }
 
-        // 全部通过，写库
-        write(type, rows);
+        // 全部通过，写库（系统派生数据仅校验不写库，并在 notice 中说明）
+        write(type, rows, resp);
+        if (resp.getNotice() != null) {
+            resp.setSuccessCount(0);
+            resp.setFailCount(0);
+            return resp;
+        }
         resp.setSuccessCount(rows.size());
         resp.setFailCount(0);
         return resp;
@@ -120,7 +150,7 @@ public class ExcelImportService {
 
     // ==================== 解析 ====================
 
-    private List<RowData> parseWorkbook(InputStream in, ExcelImportTypeEnum type) {
+    private List<ExcelImportRowData> parseWorkbook(InputStream in, ExcelImportTypeEnum type) {
         try (Workbook workbook = WorkbookFactory.create(in)) {
             if (workbook.getNumberOfSheets() == 0) {
                 throw exception(EXCEL_IMPORT_FILE_INVALID);
@@ -147,7 +177,7 @@ public class ExcelImportService {
             }
 
             // 解析数据行（表头为第 1 行，数据从第 2 行起）
-            List<RowData> rows = new ArrayList<>();
+            List<ExcelImportRowData> rows = new ArrayList<>();
             for (int r = 1; r <= sheet.getLastRowNum(); r++) {
                 Row row = sheet.getRow(r);
                 if (row == null) {
@@ -166,7 +196,7 @@ public class ExcelImportService {
                 if (allEmpty) {
                     continue;
                 }
-                rows.add(new RowData(r + 1, values));
+                rows.add(new ExcelImportRowData(r + 1, values));
             }
             return rows;
         } catch (IOException e) {
@@ -176,7 +206,7 @@ public class ExcelImportService {
 
     // ==================== 校验 ====================
 
-    private List<ExcelImportErrorVO> validate(ExcelImportTypeEnum type, List<RowData> rows) {
+    private List<ExcelImportErrorVO> validate(ExcelImportTypeEnum type, List<ExcelImportRowData> rows) {
         switch (type) {
             case SUPPLIER:
                 return validateSupplier(rows);
@@ -190,14 +220,23 @@ public class ExcelImportService {
                 return validateWarehouse(rows);
             case WAREHOUSE_LOCATION:
                 return validateWarehouseLocation(rows);
+            case RAW_RECEIPT:
+            case PRODUCTION_RECORD:
+            case PRODUCT_INBOUND:
+            case PRODUCT_OUTBOUND:
+            case SALES_DELIVERY:
+            case LABOR_DETAIL:
+            case ACCOUNTS_RECEIVABLE:
+            case INVENTORY_TRANSACTION:
+                return ExcelDocumentFieldRules.validateFields(type, rows);
             default:
                 throw exception(EXCEL_IMPORT_TYPE_UNKNOWN, type.getType());
         }
     }
 
-    private List<ExcelImportErrorVO> validateSupplier(List<RowData> rows) {
+    private List<ExcelImportErrorVO> validateSupplier(List<ExcelImportRowData> rows) {
         List<ExcelImportErrorVO> errors = new ArrayList<>();
-        for (RowData row : rows) {
+        for (ExcelImportRowData row : rows) {
             requireText(row, HEADER_NAME, "名称", errors);
             validateMobile(row, "联系电话", errors);
             validateStatus(row, errors);
@@ -207,9 +246,9 @@ public class ExcelImportService {
         return errors;
     }
 
-    private List<ExcelImportErrorVO> validateCustomer(List<RowData> rows) {
+    private List<ExcelImportErrorVO> validateCustomer(List<ExcelImportRowData> rows) {
         List<ExcelImportErrorVO> errors = new ArrayList<>();
-        for (RowData row : rows) {
+        for (ExcelImportRowData row : rows) {
             requireText(row, HEADER_NAME, "名称", errors);
             validateMobile(row, "联系电话", errors);
             validateStatus(row, errors);
@@ -219,9 +258,9 @@ public class ExcelImportService {
         return errors;
     }
 
-    private List<ExcelImportErrorVO> validateEmployee(List<RowData> rows) {
+    private List<ExcelImportErrorVO> validateEmployee(List<ExcelImportRowData> rows) {
         List<ExcelImportErrorVO> errors = new ArrayList<>();
-        for (RowData row : rows) {
+        for (ExcelImportRowData row : rows) {
             requireText(row, HEADER_NAME_EMPLOYEE, "姓名", errors);
             validateMobile(row, "手机号", errors);
             validateStatus(row, errors);
@@ -231,10 +270,10 @@ public class ExcelImportService {
         return errors;
     }
 
-    private List<ExcelImportErrorVO> validateProduct(List<RowData> rows) {
+    private List<ExcelImportErrorVO> validateProduct(List<ExcelImportRowData> rows) {
         List<ExcelImportErrorVO> errors = new ArrayList<>();
         List<Long> fruitTypeIds = new ArrayList<>();
-        for (RowData row : rows) {
+        for (ExcelImportRowData row : rows) {
             requireText(row, HEADER_NAME, "名称", errors);
             requireText(row, "水果品种ID", "水果品种ID", errors);
             requireText(row, "单位", "单位", errors);
@@ -260,9 +299,9 @@ public class ExcelImportService {
         return errors;
     }
 
-    private List<ExcelImportErrorVO> validateWarehouse(List<RowData> rows) {
+    private List<ExcelImportErrorVO> validateWarehouse(List<ExcelImportRowData> rows) {
         List<ExcelImportErrorVO> errors = new ArrayList<>();
-        for (RowData row : rows) {
+        for (ExcelImportRowData row : rows) {
             requireText(row, HEADER_NAME, "名称", errors);
             requireText(row, "类型", "类型", errors);
             validateStatus(row, errors);
@@ -273,10 +312,10 @@ public class ExcelImportService {
         return errors;
     }
 
-    private List<ExcelImportErrorVO> validateWarehouseLocation(List<RowData> rows) {
+    private List<ExcelImportErrorVO> validateWarehouseLocation(List<ExcelImportRowData> rows) {
         List<ExcelImportErrorVO> errors = new ArrayList<>();
         List<Long> warehouseIds = new ArrayList<>();
-        for (RowData row : rows) {
+        for (ExcelImportRowData row : rows) {
             requireText(row, "仓库ID", "仓库ID", errors);
             requireText(row, HEADER_NAME, "名称", errors);
             validateStatus(row, errors);
@@ -297,14 +336,14 @@ public class ExcelImportService {
 
     // ==================== 通用校验工具 ====================
 
-    private void requireText(RowData row, String header, String fieldLabel, List<ExcelImportErrorVO> errors) {
+    private void requireText(ExcelImportRowData row, String header, String fieldLabel, List<ExcelImportErrorVO> errors) {
         if (StrUtil.isBlank(row.get(header))) {
             errors.add(new ExcelImportErrorVO(row.rowNum, fieldLabel, fieldLabel + "不能为空"));
         }
     }
 
     /** 联系电话/手机号：留空跳过，填写则须为 11 位中国大陆手机号 */
-    private void validateMobile(RowData row, String fieldLabel, List<ExcelImportErrorVO> errors) {
+    private void validateMobile(ExcelImportRowData row, String fieldLabel, List<ExcelImportErrorVO> errors) {
         String value = row.get(fieldLabel);
         if (StrUtil.isBlank(value)) {
             return;
@@ -314,7 +353,7 @@ public class ExcelImportService {
         }
     }
 
-    private void validateStatus(RowData row, List<ExcelImportErrorVO> errors) {
+    private void validateStatus(ExcelImportRowData row, List<ExcelImportErrorVO> errors) {
         String value = row.get(HEADER_STATUS);
         if (StrUtil.isBlank(value)) {
             return;
@@ -324,7 +363,7 @@ public class ExcelImportService {
         }
     }
 
-    private void validateSafeStock(RowData row, List<ExcelImportErrorVO> errors) {
+    private void validateSafeStock(ExcelImportRowData row, List<ExcelImportErrorVO> errors) {
         String value = row.get("安全库存");
         if (StrUtil.isBlank(value)) {
             return;
@@ -338,7 +377,7 @@ public class ExcelImportService {
         }
     }
 
-    private void validateDict(String dictType, String value, String fieldLabel, RowData row, List<ExcelImportErrorVO> errors) {
+    private void validateDict(String dictType, String value, String fieldLabel, ExcelImportRowData row, List<ExcelImportErrorVO> errors) {
         if (StrUtil.isBlank(value)) {
             return;
         }
@@ -352,19 +391,19 @@ public class ExcelImportService {
     /**
      * 编码唯一校验：行内去重 + 与库中已有编码（含已删除行，D13）比对
      */
-    private void validateCodeUnique(List<RowData> rows, List<ExcelImportErrorVO> errors, String header,
+    private void validateCodeUnique(List<ExcelImportRowData> rows, List<ExcelImportErrorVO> errors, String header,
                                     Function<String, Boolean> dbOccupied) {
-        Map<String, List<RowData>> batchMap = new LinkedHashMap<>();
-        for (RowData row : rows) {
+        Map<String, List<ExcelImportRowData>> batchMap = new LinkedHashMap<>();
+        for (ExcelImportRowData row : rows) {
             String code = row.get(header);
             if (StrUtil.isNotBlank(code)) {
                 batchMap.computeIfAbsent(code, k -> new ArrayList<>()).add(row);
             }
         }
-        for (Map.Entry<String, List<RowData>> entry : batchMap.entrySet()) {
-            List<RowData> group = entry.getValue();
+        for (Map.Entry<String, List<ExcelImportRowData>> entry : batchMap.entrySet()) {
+            List<ExcelImportRowData> group = entry.getValue();
             if (group.size() > 1) {
-                for (RowData row : group) {
+                for (ExcelImportRowData row : group) {
                     errors.add(new ExcelImportErrorVO(row.rowNum, header, "编码重复（与导入文件内其他行重复）"));
                 }
             } else if (dbOccupied.apply(entry.getKey())) {
@@ -376,23 +415,23 @@ public class ExcelImportService {
     /**
      * 库位编码唯一：仓库内唯一（复合键 仓库ID+编码）
      */
-    private void validateLocationCodeUnique(List<RowData> rows, List<ExcelImportErrorVO> errors) {
-        Map<String, List<RowData>> batchMap = new LinkedHashMap<>();
-        for (RowData row : rows) {
+    private void validateLocationCodeUnique(List<ExcelImportRowData> rows, List<ExcelImportErrorVO> errors) {
+        Map<String, List<ExcelImportRowData>> batchMap = new LinkedHashMap<>();
+        for (ExcelImportRowData row : rows) {
             String warehouseId = row.get("仓库ID");
             String code = row.get(HEADER_CODE);
             if (StrUtil.isNotBlank(warehouseId) && StrUtil.isNotBlank(code)) {
                 batchMap.computeIfAbsent(warehouseId + "" + code, k -> new ArrayList<>()).add(row);
             }
         }
-        for (Map.Entry<String, List<RowData>> entry : batchMap.entrySet()) {
-            List<RowData> group = entry.getValue();
+        for (Map.Entry<String, List<ExcelImportRowData>> entry : batchMap.entrySet()) {
+            List<ExcelImportRowData> group = entry.getValue();
             if (group.size() > 1) {
-                for (RowData row : group) {
+                for (ExcelImportRowData row : group) {
                     errors.add(new ExcelImportErrorVO(row.rowNum, HEADER_CODE, "该仓库下库位编码重复（与导入文件内其他行重复）"));
                 }
             } else {
-                RowData row = group.get(0);
+                ExcelImportRowData row = group.get(0);
                 Long warehouseId = parseLong(row.get("仓库ID"));
                 if (warehouseId != null && warehouseLocationMapper.selectByWarehouseIdAndCodeIncludeDeleted(warehouseId, row.get(HEADER_CODE)) != null) {
                     errors.add(new ExcelImportErrorVO(row.rowNum, HEADER_CODE, "该仓库下库位编码已存在（含已删除记录，暂不可复用）"));
@@ -404,11 +443,11 @@ public class ExcelImportService {
     /**
      * 引用存在校验：批量查询存在的 ID 集合，逐行校验
      */
-    private void validateRefExists(List<Long> ids, Function<RowData, String> idGetter, String fieldLabel,
-                                   String notExistsMsg, List<ExcelImportErrorVO> errors, List<RowData> rows,
+    private void validateRefExists(List<Long> ids, Function<ExcelImportRowData, String> idGetter, String fieldLabel,
+                                   String notExistsMsg, List<ExcelImportErrorVO> errors, List<ExcelImportRowData> rows,
                                    Set<Long> existingIds) {
         Set<Long> validIds = existingIds == null ? Collections.emptySet() : existingIds;
-        for (RowData row : rows) {
+        for (ExcelImportRowData row : rows) {
             String raw = idGetter.apply(row);
             if (StrUtil.isBlank(raw)) {
                 continue;
@@ -439,32 +478,157 @@ public class ExcelImportService {
 
     // ==================== 写库 ====================
 
-    private void write(ExcelImportTypeEnum type, List<RowData> rows) {
+    private void write(ExcelImportTypeEnum type, List<ExcelImportRowData> rows, ExcelImportRespVO resp) {
+        if (ExcelDocumentFieldRules.isReadOnly(type)) {
+            resp.setNotice(ExcelDocumentFieldRules.readOnlyNotice(type));
+            return;
+        }
+        List<ExcelImportErrorVO> errors = new ArrayList<>();
         switch (type) {
             case SUPPLIER:
-                for (RowData row : rows) writeSupplier(row);
+                for (ExcelImportRowData row : rows) writeSupplier(row);
                 break;
             case CUSTOMER:
-                for (RowData row : rows) writeCustomer(row);
+                for (ExcelImportRowData row : rows) writeCustomer(row);
                 break;
             case EMPLOYEE:
-                for (RowData row : rows) writeEmployee(row);
+                for (ExcelImportRowData row : rows) writeEmployee(row);
                 break;
             case PRODUCT:
-                for (RowData row : rows) writeProduct(row);
+                for (ExcelImportRowData row : rows) writeProduct(row);
                 break;
             case WAREHOUSE:
-                for (RowData row : rows) writeWarehouse(row);
+                for (ExcelImportRowData row : rows) writeWarehouse(row);
                 break;
             case WAREHOUSE_LOCATION:
-                for (RowData row : rows) writeWarehouseLocation(row);
+                for (ExcelImportRowData row : rows) writeWarehouseLocation(row);
+                break;
+            case RAW_RECEIPT:
+                for (ExcelImportRowData row : rows) writeRawReceipt(row, errors);
+                break;
+            case PRODUCTION_RECORD:
+                for (ExcelImportRowData row : rows) writeProductionRecord(row, errors);
+                break;
+            case PRODUCT_INBOUND:
+                for (ExcelImportRowData row : rows) writeProductInbound(row, errors);
+                break;
+            case PRODUCT_OUTBOUND:
+                for (ExcelImportRowData row : rows) writeProductOutbound(row, errors);
+                break;
+            case SALES_DELIVERY:
+                for (ExcelImportRowData row : rows) writeSalesDelivery(row, errors);
                 break;
             default:
                 throw exception(EXCEL_IMPORT_TYPE_UNKNOWN, type.getType());
         }
+        // 任一业务校验/写库失败，抛异常触发事务整体回滚，由 Controller 转为行级错误响应
+        if (!errors.isEmpty()) {
+            throw new ExcelImportBusinessException(rows.size(), errors);
+        }
     }
 
-    private void writeSupplier(RowData row) {
+    // ==================== 单据/派生数据字段校验与写库 ====================
+
+    private void writeRawReceipt(ExcelImportRowData row, List<ExcelImportErrorVO> errors) {
+        try {
+            RawMaterialReceiptSaveReqVO req = new RawMaterialReceiptSaveReqVO();
+            req.setReceiptNo(row.get("验收单号"));
+            req.setSupplierId(parseLong(row.get("供应商ID")));
+            req.setProductionBatchId(parseLong(row.get("生产批次ID")));
+            req.setWarehouseId(parseLong(row.get("仓库ID")));
+            req.setLocationId(parseLong(row.get("库位ID")));
+            req.setReceiptDate(ExcelDocumentFieldRules.parseLocalDate(row.get("验收日期")));
+            req.setRemark(row.get("备注"));
+            RawMaterialReceiptItemSaveReqVO item = new RawMaterialReceiptItemSaveReqVO();
+            item.setFruitTypeId(parseLong(row.get("品种ID")));
+            item.setProductId(parseLong(row.get("原料SKU ID")));
+            item.setSupplierWeight(parseDecimal(row.get("到货重量(kg)")));
+            item.setDeductionWeight(ExcelDocumentFieldRules.parseDecimalOrZero(row.get("扣减重量(kg)"), BigDecimal.ZERO));
+            item.setUnitPrice(parseDecimal(row.get("单价(元/kg)")));
+            req.setItems(Collections.singletonList(item));
+            rawMaterialReceiptService.createReceipt(req);
+        } catch (Exception e) {
+            errors.add(new ExcelImportErrorVO(row.rowNum, "单据", e.getMessage()));
+        }
+    }
+
+    private void writeProductionRecord(ExcelImportRowData row, List<ExcelImportErrorVO> errors) {
+        try {
+            ProductionRecordSaveReqVO req = new ProductionRecordSaveReqVO();
+            req.setRecordNo(row.get("记录号"));
+            req.setProductionBatchId(parseLong(row.get("生产批次ID")));
+            req.setFruitTypeId(parseLong(row.get("品种ID")));
+            req.setEmployeeId(parseLong(row.get("员工ID")));
+            req.setProductionDate(ExcelDocumentFieldRules.parseLocalDate(row.get("生产日期")));
+            req.setInputWeight(parseDecimal(row.get("投入重量(kg)")));
+            req.setPieceworkQuantity(parseDecimal(row.get("计件数量(kg)")));
+            req.setRemark(row.get("备注"));
+            productionRecordService.createRecord(req);
+        } catch (Exception e) {
+            errors.add(new ExcelImportErrorVO(row.rowNum, "单据", e.getMessage()));
+        }
+    }
+
+    private void writeProductInbound(ExcelImportRowData row, List<ExcelImportErrorVO> errors) {
+        try {
+            ProductInboundSaveReqVO req = new ProductInboundSaveReqVO();
+            req.setInboundNo(row.get("入库单号"));
+            req.setBatchId(parseLong(row.get("批次ID")));
+            req.setWarehouseId(parseLong(row.get("仓库ID")));
+            req.setLocationId(parseLong(row.get("库位ID")));
+            req.setInboundTime(ExcelDocumentFieldRules.parseLocalDateTime(row.get("入库时间")));
+            req.setRemark(row.get("备注"));
+            ProductInboundItemSaveReqVO item = new ProductInboundItemSaveReqVO();
+            item.setProductId(parseLong(row.get("产品ID")));
+            item.setQuantity(parseDecimal(row.get("入库数量(kg)")));
+            req.setItems(Collections.singletonList(item));
+            productInboundService.createInbound(req);
+        } catch (Exception e) {
+            errors.add(new ExcelImportErrorVO(row.rowNum, "单据", e.getMessage()));
+        }
+    }
+
+    private void writeProductOutbound(ExcelImportRowData row, List<ExcelImportErrorVO> errors) {
+        try {
+            ProductOutboundSaveReqVO req = new ProductOutboundSaveReqVO();
+            req.setOutboundNo(row.get("出库单号"));
+            req.setWarehouseId(parseLong(row.get("仓库ID")));
+            req.setLocationId(parseLong(row.get("库位ID")));
+            req.setOutboundTime(ExcelDocumentFieldRules.parseLocalDateTime(row.get("出库时间")));
+            req.setRemark(row.get("备注"));
+            ProductOutboundItemSaveReqVO item = new ProductOutboundItemSaveReqVO();
+            item.setProductId(parseLong(row.get("产品ID")));
+            item.setBatchId(parseLong(row.get("批次ID")));
+            item.setQuantity(parseDecimal(row.get("出库数量(kg)")));
+            req.setItems(Collections.singletonList(item));
+            productOutboundService.createOutbound(req);
+        } catch (Exception e) {
+            errors.add(new ExcelImportErrorVO(row.rowNum, "单据", e.getMessage()));
+        }
+    }
+
+    private void writeSalesDelivery(ExcelImportRowData row, List<ExcelImportErrorVO> errors) {
+        try {
+            SalesDeliverySaveReqVO req = new SalesDeliverySaveReqVO();
+            req.setDeliveryNo(row.get("发货单号"));
+            req.setOrderId(parseLong(row.get("订单ID")));
+            req.setWarehouseId(parseLong(row.get("仓库ID")));
+            req.setLocationId(parseLong(row.get("库位ID")));
+            req.setDeliveryTime(ExcelDocumentFieldRules.parseLocalDateTime(row.get("发货时间")));
+            req.setRemark(row.get("备注"));
+            SalesDeliveryItemSaveReqVO item = new SalesDeliveryItemSaveReqVO();
+            item.setProductId(parseLong(row.get("产品ID")));
+            item.setBatchId(parseLong(row.get("批次ID")));
+            item.setQuantity(parseDecimal(row.get("发货数量(kg)")));
+            item.setUnitPrice(parseDecimal(row.get("单价(元/kg)")));
+            req.setItems(Collections.singletonList(item));
+            salesDeliveryService.createDelivery(req);
+        } catch (Exception e) {
+            errors.add(new ExcelImportErrorVO(row.rowNum, "单据", e.getMessage()));
+        }
+    }
+
+    private void writeSupplier(ExcelImportRowData row) {
         SupplierDO supplier = new SupplierDO();
         supplier.setCode(resolveCode(row.get(HEADER_CODE), CodeRuleBizTypeEnum.SUPPLIER,
                 c -> supplierMapper.selectByCodeIncludeDeleted(c) != null, SUPPLIER_CODE_DUPLICATE));
@@ -476,7 +640,7 @@ public class ExcelImportService {
         supplierMapper.insert(supplier);
     }
 
-    private void writeCustomer(RowData row) {
+    private void writeCustomer(ExcelImportRowData row) {
         CustomerDO customer = new CustomerDO();
         customer.setCode(resolveCode(row.get(HEADER_CODE), CodeRuleBizTypeEnum.CUSTOMER,
                 c -> customerMapper.selectByCodeIncludeDeleted(c) != null, CUSTOMER_CODE_DUPLICATE));
@@ -489,7 +653,7 @@ public class ExcelImportService {
         customerMapper.insert(customer);
     }
 
-    private void writeEmployee(RowData row) {
+    private void writeEmployee(ExcelImportRowData row) {
         EmployeeDO employee = new EmployeeDO();
         employee.setCode(resolveCode(row.get(HEADER_CODE), CodeRuleBizTypeEnum.EMPLOYEE,
                 c -> employeeMapper.selectByCodeIncludeDeleted(c) != null, EMPLOYEE_CODE_DUPLICATE));
@@ -500,7 +664,7 @@ public class ExcelImportService {
         employeeMapper.insert(employee);
     }
 
-    private void writeProduct(RowData row) {
+    private void writeProduct(ExcelImportRowData row) {
         ProductDO product = new ProductDO();
         product.setCode(resolveCode(row.get(HEADER_CODE), CodeRuleBizTypeEnum.PRODUCT,
                 c -> productMapper.selectByCodeIncludeDeleted(c) != null, PRODUCT_CODE_DUPLICATE));
@@ -514,7 +678,7 @@ public class ExcelImportService {
         productMapper.insert(product);
     }
 
-    private void writeWarehouse(RowData row) {
+    private void writeWarehouse(ExcelImportRowData row) {
         WarehouseDO warehouse = new WarehouseDO();
         warehouse.setCode(resolveCode(row.get(HEADER_CODE), CodeRuleBizTypeEnum.WAREHOUSE,
                 c -> warehouseMapper.selectByCodeIncludeDeleted(c) != null, WAREHOUSE_CODE_DUPLICATE));
@@ -526,7 +690,7 @@ public class ExcelImportService {
         warehouseMapper.insert(warehouse);
     }
 
-    private void writeWarehouseLocation(RowData row) {
+    private void writeWarehouseLocation(ExcelImportRowData row) {
         WarehouseLocationDO location = new WarehouseLocationDO();
         location.setWarehouseId(parseLong(row.get("仓库ID")));
         location.setCode(resolveCode(row.get(HEADER_CODE), CodeRuleBizTypeEnum.WAREHOUSE_LOCATION,
@@ -587,18 +751,4 @@ public class ExcelImportService {
     /**
      * 一行导入数据：物理行号 + 表头→值映射
      */
-    private static class RowData {
-        final int rowNum;
-        final Map<String, String> values;
-
-        RowData(int rowNum, Map<String, String> values) {
-            this.rowNum = rowNum;
-            this.values = values;
-        }
-
-        String get(String header) {
-            return values.get(header);
-        }
-    }
-
 }

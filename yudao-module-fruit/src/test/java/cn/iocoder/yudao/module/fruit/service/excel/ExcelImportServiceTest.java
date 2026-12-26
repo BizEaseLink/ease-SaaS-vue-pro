@@ -12,8 +12,16 @@ import cn.iocoder.yudao.module.fruit.dal.mysql.product.ProductMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.supplier.SupplierMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.type.FruitTypeMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.warehouse.WarehouseMapper;
+import cn.iocoder.yudao.module.fruit.controller.admin.inventory.vo.inbound.ProductInboundSaveReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.record.vo.ProductionRecordSaveReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.receipt.vo.RawMaterialReceiptSaveReqVO;
 import cn.iocoder.yudao.module.fruit.enums.ExcelImportTypeEnum;
 import cn.iocoder.yudao.module.fruit.service.coderule.CodeRuleService;
+import cn.iocoder.yudao.module.fruit.service.inventory.ProductInboundService;
+import cn.iocoder.yudao.module.fruit.service.inventory.ProductOutboundService;
+import cn.iocoder.yudao.module.fruit.service.receipt.RawMaterialReceiptService;
+import cn.iocoder.yudao.module.fruit.service.record.ProductionRecordService;
+import cn.iocoder.yudao.module.fruit.service.sales.SalesDeliveryService;
 import cn.iocoder.yudao.module.system.api.dict.DictDataApi;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -61,6 +69,16 @@ public class ExcelImportServiceTest {
     private CodeRuleService codeRuleService;
     @Mock
     private DictDataApi dictDataApi;
+    @Mock
+    private RawMaterialReceiptService rawMaterialReceiptService;
+    @Mock
+    private ProductionRecordService productionRecordService;
+    @Mock
+    private ProductInboundService productInboundService;
+    @Mock
+    private ProductOutboundService productOutboundService;
+    @Mock
+    private SalesDeliveryService salesDeliveryService;
 
     @Test
     void testGenerateTemplate_allTypes() throws IOException {
@@ -189,6 +207,64 @@ public class ExcelImportServiceTest {
                 ExcelImportTypeEnum.SUPPLIER, new ByteArrayInputStream(badXlsx)));
         assertEquals(EXCEL_IMPORT_HEADER_INVALID.getCode(), ex.getCode());
         verifyNoInteractions(supplierMapper);
+    }
+
+    @Test
+    void testImportProductionRecord_success() throws IOException {
+        when(productionRecordService.createRecord(any(ProductionRecordSaveReqVO.class))).thenReturn(1L);
+        String[][] rows = {{"", "1", "2", "3", "2026-12-26", "100.5", "80", ""}};
+        byte[] xlsx = buildXlsx(ExcelImportTypeEnum.PRODUCTION_RECORD, rows);
+        ExcelImportRespVO resp = excelImportService.importExcel(
+                ExcelImportTypeEnum.PRODUCTION_RECORD, new ByteArrayInputStream(xlsx));
+
+        assertEquals(1, resp.getTotal());
+        assertEquals(1, resp.getSuccessCount());
+        assertEquals(0, resp.getFailCount());
+        verify(productionRecordService).createRecord(any(ProductionRecordSaveReqVO.class));
+    }
+
+    @Test
+    void testImportProductionRecord_fieldErrors_noWrite() throws IOException {
+        String[][] rows = {{"", "abc", "", "3", "2026-13-40", "-1", "80", ""}};
+        byte[] xlsx = buildXlsx(ExcelImportTypeEnum.PRODUCTION_RECORD, rows);
+        ExcelImportRespVO resp = excelImportService.importExcel(
+                ExcelImportTypeEnum.PRODUCTION_RECORD, new ByteArrayInputStream(xlsx));
+
+        assertEquals(0, resp.getSuccessCount());
+        assertEquals(1, resp.getFailCount());
+        assertTrue(resp.getErrors().stream().anyMatch(e -> "生产批次ID".equals(e.getField())));
+        assertTrue(resp.getErrors().stream().anyMatch(e -> "生产日期".equals(e.getField())));
+        assertTrue(resp.getErrors().stream().anyMatch(e -> "投入重量(kg)".equals(e.getField())));
+        verifyNoInteractions(productionRecordService);
+    }
+
+    @Test
+    void testImportRawReceipt_businessError_rowErrors() throws IOException {
+        when(rawMaterialReceiptService.createReceipt(any(RawMaterialReceiptSaveReqVO.class)))
+                .thenThrow(new ServiceException(1_100_000_001, "供应商不存在"));
+        String[][] rows = {{"", "1", "2", "3", "4", "2026-12-26", "5", "6", "100", "0", "5.5", ""}};
+        byte[] xlsx = buildXlsx(ExcelImportTypeEnum.RAW_RECEIPT, rows);
+        ExcelImportBusinessException ex = assertThrows(ExcelImportBusinessException.class,
+                () -> excelImportService.importExcel(ExcelImportTypeEnum.RAW_RECEIPT, new ByteArrayInputStream(xlsx)));
+
+        assertEquals(1, ex.getTotal());
+        assertEquals(1, ex.getErrors().size());
+        assertEquals(2, ex.getErrors().get(0).getRow());
+        assertTrue(ex.getErrors().get(0).getMessage().contains("供应商不存在"));
+    }
+
+    @Test
+    void testImportReadOnlyType_notice_noWrite() throws IOException {
+        String[][] rows = {{"TX001", "IN", "RAW_RECEIPT", "1", "2", "3", "4", "10", "2026-12-26 10:00:00"}};
+        byte[] xlsx = buildXlsx(ExcelImportTypeEnum.INVENTORY_TRANSACTION, rows);
+        ExcelImportRespVO resp = excelImportService.importExcel(
+                ExcelImportTypeEnum.INVENTORY_TRANSACTION, new ByteArrayInputStream(xlsx));
+
+        assertEquals(1, resp.getTotal());
+        assertEquals(0, resp.getSuccessCount());
+        assertEquals(0, resp.getFailCount());
+        assertNotNull(resp.getNotice());
+        assertTrue(resp.getNotice().contains("不写库"));
     }
 
     /** 按枚举表头 + 给定数据行构造 xlsx（数据物理行号从 2 起） */

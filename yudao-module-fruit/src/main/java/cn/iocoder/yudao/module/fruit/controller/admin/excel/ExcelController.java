@@ -2,10 +2,12 @@ package cn.iocoder.yudao.module.fruit.controller.admin.excel;
 
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.module.fruit.controller.admin.excel.vo.ExcelImportErrorVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.excel.vo.ExcelImportRespVO;
 import cn.iocoder.yudao.module.fruit.enums.ExcelExportTypeEnum;
 import cn.iocoder.yudao.module.fruit.enums.ExcelImportTypeEnum;
 import cn.iocoder.yudao.module.fruit.service.excel.ExcelExportService;
+import cn.iocoder.yudao.module.fruit.service.excel.ExcelImportBusinessException;
 import cn.iocoder.yudao.module.fruit.service.excel.ExcelImportService;
 import cn.iocoder.yudao.module.fruit.service.excel.ExcelTemplateService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -84,7 +86,17 @@ public class ExcelController {
         if (filename == null || !StrUtil.endWithIgnoreCase(filename, ".xlsx")) {
             throw exception(EXCEL_IMPORT_FILE_INVALID);
         }
-        return success(excelImportService.importExcel(typeEnum, file.getInputStream()));
+        try {
+            return success(excelImportService.importExcel(typeEnum, file.getInputStream()));
+        } catch (ExcelImportBusinessException e) {
+            // 单据导入业务校验失败：事务已回滚，转为行级错误响应供前端展示
+            ExcelImportRespVO resp = new ExcelImportRespVO();
+            resp.setTotal(e.getTotal());
+            resp.setSuccessCount(0);
+            resp.setFailCount((int) e.getErrors().stream().map(ExcelImportErrorVO::getRow).distinct().count());
+            resp.setErrors(e.getErrors());
+            return success(resp);
+        }
     }
 
     @GetMapping("/export")

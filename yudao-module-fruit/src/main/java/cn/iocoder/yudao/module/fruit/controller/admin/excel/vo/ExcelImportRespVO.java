@@ -25,4 +25,7 @@ public class ExcelImportRespVO {
     /** 错误明细（有错时整体不写库，返回错误明细） */
     private List<ExcelImportErrorVO> errors = new ArrayList<>();
 
+    /** 处理说明（如系统派生数据仅校验不写库） */
+    private String notice;
+
 }
