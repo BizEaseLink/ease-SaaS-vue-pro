@@ -20,8 +20,14 @@ public class RawMaterialReceiptItemRespVO {
     @Schema(description = "品种编号", example = "1024")
     private Long fruitTypeId;
 
+    @Schema(description = "品种名称（打印展示）")
+    private String fruitTypeName;
+
     @Schema(description = "原料 SKU 编号", example = "2048")
     private Long productId;
+
+    @Schema(description = "原料 SKU 名称（打印展示）")
+    private String productName;
 
     @Schema(description = "到货重量", example = "1000.000")
     @JsonSerialize(using = ToStringSerializer.class)

@@ -22,6 +22,9 @@ public class ProductInboundRespVO {
     @Schema(description = "入库仓库编号", example = "2048")
     private Long warehouseId;
 
+    @Schema(description = "入库仓库名称（打印展示）")
+    private String warehouseName;
+
     @Schema(description = "入库库位编号（0=无库位哨兵）", example = "0")
     private Long locationId;
 

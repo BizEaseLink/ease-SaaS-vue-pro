@@ -28,6 +28,11 @@ public class ProductionLaborDetailServiceImpl implements ProductionLaborDetailSe
     }
 
     @Override
+    public ProductionLaborDetailDO getLaborDetail(Long id) {
+        return laborDetailMapper.selectById(id);
+    }
+
+    @Override
     public List<ProductionLaborDetailSummaryRespVO> getLaborDetailSummary(Long employeeId, Long processTypeId, String settlementStatus) {
         List<ProductionLaborDetailMapper.ProductionLaborDetailSummaryRow> rows =
                 laborDetailMapper.selectSummary(employeeId, processTypeId, settlementStatus);

@@ -17,12 +17,15 @@ import java.util.stream.Collectors;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.security.core.service.SecurityFrameworkService;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 import cn.iocoder.yudao.module.fruit.controller.admin.record.vo.ProductionLaborDetailPageReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.record.vo.ProductionLaborDetailRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.record.vo.ProductionLaborDetailSummaryRespVO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.record.ProductionLaborDetailDO;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.record.ProductionRecordDO;
+import cn.iocoder.yudao.module.fruit.dal.mysql.record.ProductionRecordMapper;
 import cn.iocoder.yudao.module.fruit.service.record.ProductionLaborDetailService;
 import cn.iocoder.yudao.module.fruit.util.BasicDataNameAssembler;
 
@@ -32,10 +35,42 @@ import cn.iocoder.yudao.module.fruit.util.BasicDataNameAssembler;
 @Validated
 public class ProductionLaborDetailController {
 
+    private static final String PERM_QUERY_AMOUNT = "fruit:production-labor-detail:query-amount";
+
     @Resource
     private ProductionLaborDetailService laborDetailService;
     @Resource
     private BasicDataNameAssembler nameAssembler;
+    @Resource
+    private ProductionRecordMapper recordMapper;
+    @Resource
+    private SecurityFrameworkService securityFrameworkService;
+
+    @GetMapping("/get")
+    @Operation(summary = "获得生产计件明细（打印明细）")
+    @Parameter(name = "id", description = "编号", required = true)
+    @PreAuthorize("@ss.hasPermission('fruit:production-labor-detail:query')")
+    public CommonResult<ProductionLaborDetailRespVO> getLaborDetail(@RequestParam("id") Long id) {
+        ProductionLaborDetailDO laborDetail = laborDetailService.getLaborDetail(id);
+        ProductionLaborDetailRespVO resp = BeanUtils.toBean(laborDetail, ProductionLaborDetailRespVO.class);
+        if (laborDetail != null) {
+            if (laborDetail.getProductionRecordId() != null) {
+                ProductionRecordDO record = recordMapper.selectById(laborDetail.getProductionRecordId());
+                if (record != null) {
+                    resp.setProductionRecordNo(record.getRecordNo());
+                }
+            }
+            Set<Long> employeeIds = java.util.Collections.singleton(laborDetail.getEmployeeId());
+            Set<Long> processIds = java.util.Collections.singleton(laborDetail.getProcessTypeId());
+            resp.setEmployeeName(nameAssembler.getEmployeeNameMap(employeeIds).get(laborDetail.getEmployeeId()));
+            resp.setProcessTypeName(nameAssembler.getProcessTypeNameMap(processIds).get(laborDetail.getProcessTypeId()));
+            // INV-17：无金额权限时单价置空（打印数据金额列不渲染）
+            if (!securityFrameworkService.hasPermission(PERM_QUERY_AMOUNT)) {
+                resp.setUnitPrice(null);
+            }
+        }
+        return success(resp);
+    }
 
     @GetMapping("/page")
     @Operation(summary = "获得生产计件明细分页")

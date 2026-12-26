@@ -23,6 +23,15 @@ public interface ProductionLaborDetailService {
     PageResult<ProductionLaborDetailDO> getLaborDetailPage(ProductionLaborDetailPageReqVO pageReqVO);
 
     /**
+     * 获得计件明细（按编号，供打印等明细场景）
+     *
+     * @param id 编号
+     * @return 计件明细
+     */
+    ProductionLaborDetailDO getLaborDetail(Long id);
+
+
+    /**
      * 计件明细汇总（按员工/品种/工序/日期分组）
      *
      * @param employeeId        员工编号（可选）

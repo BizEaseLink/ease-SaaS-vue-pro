@@ -20,6 +20,9 @@ public class ProductInboundItemRespVO {
     @Schema(description = "产品快照编号", example = "2048")
     private Long productId;
 
+    @Schema(description = "产品名称（打印展示）")
+    private String productName;
+
     @Schema(description = "入库数量（kg）", example = "100.000")
     @JsonSerialize(using = ToStringSerializer.class)
     private BigDecimal quantity;

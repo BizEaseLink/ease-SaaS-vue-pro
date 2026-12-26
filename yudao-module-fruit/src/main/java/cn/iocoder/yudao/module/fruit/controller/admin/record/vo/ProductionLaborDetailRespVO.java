@@ -14,6 +14,8 @@ public class ProductionLaborDetailRespVO {
     private Long id;
     @Schema(description = "生产记录编号")
     private Long productionRecordId;
+    @Schema(description = "生产记录号（打印展示）")
+    private String productionRecordNo;
     @Schema(description = "员工编号")
     private Long employeeId;
     @Schema(description = "员工姓名")

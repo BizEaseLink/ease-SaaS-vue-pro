@@ -11,6 +11,8 @@ import io.swagger.v3.oas.annotations.Operation;
 
 import javax.validation.Valid;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -19,8 +21,11 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 import cn.iocoder.yudao.module.fruit.controller.admin.record.vo.*;
+import cn.iocoder.yudao.module.fruit.dal.dataobject.batch.ProductionBatchDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.record.ProductionRecordDO;
+import cn.iocoder.yudao.module.fruit.service.batch.ProductionBatchService;
 import cn.iocoder.yudao.module.fruit.service.record.ProductionRecordService;
+import cn.iocoder.yudao.module.fruit.util.BasicDataNameAssembler;
 
 @Tag(name = "管理后台 - 生产记录")
 @RestController
@@ -30,6 +35,10 @@ public class ProductionRecordController {
 
     @Autowired
     private ProductionRecordService recordService;
+    @Resource
+    private ProductionBatchService batchService;
+    @Resource
+    private BasicDataNameAssembler nameAssembler;
 
     @PostMapping("/create")
     @Operation(summary = "创建生产记录")
@@ -61,7 +70,25 @@ public class ProductionRecordController {
     @PreAuthorize("@ss.hasPermission('fruit:production-record:query')")
     public CommonResult<ProductionRecordRespVO> getRecord(@RequestParam("id") Long id) {
         ProductionRecordDO record = recordService.getRecord(id);
-        return success(BeanUtils.toBean(record, ProductionRecordRespVO.class));
+        ProductionRecordRespVO resp = BeanUtils.toBean(record, ProductionRecordRespVO.class);
+        if (record != null) {
+            // 打印展示名称装配（批次号 + 品种 + 员工）
+            if (record.getProductionBatchId() != null) {
+                ProductionBatchDO batch = batchService.getBatch(record.getProductionBatchId());
+                if (batch != null) {
+                    resp.setBatchNo(batch.getBatchNo());
+                }
+            }
+            Set<Long> fruitTypeIds = new java.util.HashSet<>();
+            fruitTypeIds.add(record.getFruitTypeId());
+            Set<Long> employeeIds = new java.util.HashSet<>();
+            employeeIds.add(record.getEmployeeId());
+            Map<Long, String> fruitTypeNames = nameAssembler.getFruitTypeNameMap(fruitTypeIds);
+            Map<Long, String> employeeNames = nameAssembler.getEmployeeNameMap(employeeIds);
+            resp.setFruitTypeName(fruitTypeNames.get(record.getFruitTypeId()));
+            resp.setEmployeeName(employeeNames.get(record.getEmployeeId()));
+        }
+        return success(resp);
     }
 
     @GetMapping("/page")

@@ -23,8 +23,14 @@ public class SalesDeliveryRespVO {
     @Schema(description = "客户快照编号", example = "2048")
     private Long customerId;
 
+    @Schema(description = "客户名称（打印展示）")
+    private String customerName;
+
     @Schema(description = "出库仓库编号", example = "2048")
     private Long warehouseId;
+
+    @Schema(description = "出库仓库名称（打印展示）")
+    private String warehouseName;
 
     @Schema(description = "出库库位编号（0=无库位哨兵）", example = "0")
     private Long locationId;

@@ -22,6 +22,7 @@ import cn.iocoder.yudao.module.fruit.dal.dataobject.inventory.outbound.ProductOu
 import cn.iocoder.yudao.module.fruit.dal.dataobject.inventory.outbound.ProductOutboundItemDO;
 import cn.iocoder.yudao.module.fruit.dal.mysql.inventory.outbound.ProductOutboundItemMapper;
 import cn.iocoder.yudao.module.fruit.service.inventory.ProductOutboundService;
+import cn.iocoder.yudao.module.fruit.util.BasicDataNameAssembler;
 
 @Tag(name = "管理后台 - 成品出库单")
 @RestController
@@ -33,6 +34,8 @@ public class ProductOutboundController {
     private ProductOutboundService outboundService;
     @Resource
     private ProductOutboundItemMapper itemMapper;
+    @Resource
+    private BasicDataNameAssembler nameAssembler;
 
     @PostMapping("/create")
     @Operation(summary = "创建成品出库单（草稿）")
@@ -76,7 +79,17 @@ public class ProductOutboundController {
         ProductOutboundRespVO resp = BeanUtils.toBean(outbound, ProductOutboundRespVO.class);
         if (outbound != null) {
             List<ProductOutboundItemDO> items = itemMapper.selectListByOutboundId(id);
-            resp.setItems(BeanUtils.toBean(items, ProductOutboundItemRespVO.class));
+            List<ProductOutboundItemRespVO> itemVOs = BeanUtils.toBean(items, ProductOutboundItemRespVO.class);
+            resp.setItems(itemVOs);
+            // 打印展示名称装配（仓库 + 明细产品）
+            if (outbound.getWarehouseId() != null) {
+                resp.setWarehouseName(nameAssembler.getWarehouseNameMap(
+                        java.util.Collections.singleton(outbound.getWarehouseId())).get(outbound.getWarehouseId()));
+            }
+            Set<Long> productIds = itemVOs.stream().map(ProductOutboundItemRespVO::getProductId)
+                    .collect(java.util.stream.Collectors.toSet());
+            Map<Long, String> productNames = nameAssembler.getProductNameMap(productIds);
+            itemVOs.forEach(vo -> vo.setProductName(productNames.get(vo.getProductId())));
         }
         return success(resp);
     }

@@ -15,6 +15,7 @@ import java.util.*;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.security.core.service.SecurityFrameworkService;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 import cn.iocoder.yudao.module.fruit.controller.admin.sales.vo.delivery.*;
@@ -22,6 +23,7 @@ import cn.iocoder.yudao.module.fruit.dal.dataobject.sales.SalesDeliveryDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.sales.SalesDeliveryItemDO;
 import cn.iocoder.yudao.module.fruit.dal.mysql.sales.SalesDeliveryItemMapper;
 import cn.iocoder.yudao.module.fruit.service.sales.SalesDeliveryService;
+import cn.iocoder.yudao.module.fruit.util.BasicDataNameAssembler;
 
 @Tag(name = "管理后台 - 销售发货单")
 @RestController
@@ -29,10 +31,16 @@ import cn.iocoder.yudao.module.fruit.service.sales.SalesDeliveryService;
 @Validated
 public class SalesDeliveryController {
 
+    private static final String PERM_QUERY_AMOUNT = "fruit:sales-delivery:query-amount";
+
     @Resource
     private SalesDeliveryService deliveryService;
     @Resource
     private SalesDeliveryItemMapper itemMapper;
+    @Resource
+    private BasicDataNameAssembler nameAssembler;
+    @Resource
+    private SecurityFrameworkService securityFrameworkService;
 
     @PostMapping("/create")
     @Operation(summary = "创建发货单（草稿）")
@@ -76,7 +84,29 @@ public class SalesDeliveryController {
         SalesDeliveryRespVO resp = BeanUtils.toBean(delivery, SalesDeliveryRespVO.class);
         if (delivery != null) {
             List<SalesDeliveryItemDO> items = itemMapper.selectListByDeliveryId(id);
-            resp.setItems(BeanUtils.toBean(items, SalesDeliveryItemRespVO.class));
+            List<SalesDeliveryItemRespVO> itemVOs = BeanUtils.toBean(items, SalesDeliveryItemRespVO.class);
+            resp.setItems(itemVOs);
+            // 打印展示名称装配（客户 + 仓库 + 明细产品）
+            if (delivery.getCustomerId() != null) {
+                resp.setCustomerName(nameAssembler.getCustomerNameMap(
+                        java.util.Collections.singleton(delivery.getCustomerId())).get(delivery.getCustomerId()));
+            }
+            if (delivery.getWarehouseId() != null) {
+                resp.setWarehouseName(nameAssembler.getWarehouseNameMap(
+                        java.util.Collections.singleton(delivery.getWarehouseId())).get(delivery.getWarehouseId()));
+            }
+            Set<Long> productIds = itemVOs.stream().map(SalesDeliveryItemRespVO::getProductId)
+                    .collect(java.util.stream.Collectors.toSet());
+            Map<Long, String> productNames = nameAssembler.getProductNameMap(productIds);
+            itemVOs.forEach(vo -> vo.setProductName(productNames.get(vo.getProductId())));
+            // INV-17：无金额权限时金额字段置空（打印数据金额列不渲染）
+            if (!securityFrameworkService.hasPermission(PERM_QUERY_AMOUNT)) {
+                resp.setTotalAmount(null);
+                itemVOs.forEach(vo -> {
+                    vo.setUnitPrice(null);
+                    vo.setAmount(null);
+                });
+            }
         }
         return success(resp);
     }

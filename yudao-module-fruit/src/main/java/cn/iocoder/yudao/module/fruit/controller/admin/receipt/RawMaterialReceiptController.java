@@ -11,11 +11,13 @@ import io.swagger.v3.oas.annotations.Operation;
 import javax.validation.constraints.*;
 import javax.validation.*;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.security.core.service.SecurityFrameworkService;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 import cn.iocoder.yudao.module.fruit.controller.admin.receipt.vo.*;
@@ -23,6 +25,7 @@ import cn.iocoder.yudao.module.fruit.dal.dataobject.receipt.RawMaterialReceiptDO
 import cn.iocoder.yudao.module.fruit.dal.dataobject.receipt.RawMaterialReceiptItemDO;
 import cn.iocoder.yudao.module.fruit.dal.mysql.receipt.RawMaterialReceiptItemMapper;
 import cn.iocoder.yudao.module.fruit.service.receipt.RawMaterialReceiptService;
+import cn.iocoder.yudao.module.fruit.util.BasicDataNameAssembler;
 
 @Tag(name = "管理后台 - 原料验收单")
 @RestController
@@ -30,10 +33,16 @@ import cn.iocoder.yudao.module.fruit.service.receipt.RawMaterialReceiptService;
 @Validated
 public class RawMaterialReceiptController {
 
+    private static final String PERM_QUERY_AMOUNT = "fruit:raw-receipt:query-amount";
+
     @Resource
     private RawMaterialReceiptService receiptService;
     @Resource
     private RawMaterialReceiptItemMapper itemMapper;
+    @Resource
+    private BasicDataNameAssembler nameAssembler;
+    @Resource
+    private SecurityFrameworkService securityFrameworkService;
 
     @PostMapping("/create")
     @Operation(summary = "创建原料验收单（草稿）")
@@ -77,7 +86,31 @@ public class RawMaterialReceiptController {
         RawMaterialReceiptRespVO resp = BeanUtils.toBean(receipt, RawMaterialReceiptRespVO.class);
         if (receipt != null) {
             List<RawMaterialReceiptItemDO> items = itemMapper.selectListByReceiptId(id);
-            resp.setItems(BeanUtils.toBean(items, RawMaterialReceiptItemRespVO.class));
+            List<RawMaterialReceiptItemRespVO> itemVOs = BeanUtils.toBean(items, RawMaterialReceiptItemRespVO.class);
+            resp.setItems(itemVOs);
+            // 打印展示名称装配（供应商 + 明细品种/产品）
+            if (receipt.getSupplierId() != null) {
+                resp.setSupplierName(nameAssembler.getSupplierNameMap(Collections.singleton(receipt.getSupplierId()))
+                        .get(receipt.getSupplierId()));
+            }
+            Set<Long> fruitTypeIds = itemVOs.stream().map(RawMaterialReceiptItemRespVO::getFruitTypeId)
+                    .collect(Collectors.toSet());
+            Set<Long> productIds = itemVOs.stream().map(RawMaterialReceiptItemRespVO::getProductId)
+                    .collect(Collectors.toSet());
+            Map<Long, String> fruitTypeNames = nameAssembler.getFruitTypeNameMap(fruitTypeIds);
+            Map<Long, String> productNames = nameAssembler.getProductNameMap(productIds);
+            itemVOs.forEach(vo -> {
+                vo.setFruitTypeName(fruitTypeNames.get(vo.getFruitTypeId()));
+                vo.setProductName(productNames.get(vo.getProductId()));
+            });
+            // INV-17：无金额权限时金额字段置空（打印数据金额列不渲染）
+            if (!securityFrameworkService.hasPermission(PERM_QUERY_AMOUNT)) {
+                resp.setTotalAmount(null);
+                itemVOs.forEach(vo -> {
+                    vo.setSettlementAmount(null);
+                    vo.setUnitPrice(null);
+                });
+            }
         }
         return success(resp);
     }

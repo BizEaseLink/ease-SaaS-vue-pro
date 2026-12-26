@@ -23,6 +23,9 @@ public class RawMaterialReceiptRespVO {
     @Schema(description = "供应商编号", example = "1024")
     private Long supplierId;
 
+    @Schema(description = "供应商名称（打印展示）")
+    private String supplierName;
+
     @Schema(description = "生产批次编号", example = "3072")
     private Long productionBatchId;
 

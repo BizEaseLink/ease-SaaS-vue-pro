@@ -20,6 +20,9 @@ public class ProductOutboundItemRespVO {
     @Schema(description = "产品快照编号", example = "2048")
     private Long productId;
 
+    @Schema(description = "产品名称（打印展示）")
+    private String productName;
+
     @Schema(description = "实际出库批次编号（D25）", example = "3072")
     private Long batchId;
 
