@@ -277,4 +277,8 @@ public interface ErrorCodeConstants {
     ErrorCode PRINT_JOB_NOT_EXISTS = new ErrorCode(1_100_000_186, "打印任务不存在");
     ErrorCode PRINT_ADAPTER_UNSUPPORTED = new ErrorCode(1_100_000_187, "打印适配器未配置或不可用：{}");
 
+    // ========== Word 检验报告（阶段 8，BE-8.4） ==========
+    ErrorCode WORD_REPORT_TEMPLATE_INVALID = new ErrorCode(1_100_000_188, "Word 检验报告模板非法或不可读：{}");
+    ErrorCode WORD_REPORT_GENERATE_FAILED = new ErrorCode(1_100_000_189, "Word 检验报告生成失败：{}");
+
 }
