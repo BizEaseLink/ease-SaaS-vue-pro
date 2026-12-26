@@ -270,4 +270,11 @@ public interface ErrorCodeConstants {
     ErrorCode LABEL_TEMPLATE_VERSION_NOT_EXISTS = new ErrorCode(1_100_000_181, "标签模板版本不存在");
     ErrorCode LABEL_TEMPLATE_STATUS_INVALID = new ErrorCode(1_100_000_182, "标签模板状态非法（仅支持 ENABLED / DISABLED）");
 
+    // ========== 标签打印任务与快照（阶段 8，BE-8.3） ==========
+    ErrorCode PRINT_JOB_TEMPLATE_DISABLED = new ErrorCode(1_100_000_183, "标签模板已停用，不可打印");
+    ErrorCode PRINT_JOB_COUNT_INVALID = new ErrorCode(1_100_000_184, "打印份数须在 1-1000 之间");
+    ErrorCode PRINT_JOB_BIZ_IDS_EMPTY = new ErrorCode(1_100_000_185, "批量打印的业务单据列表不能为空");
+    ErrorCode PRINT_JOB_NOT_EXISTS = new ErrorCode(1_100_000_186, "打印任务不存在");
+    ErrorCode PRINT_ADAPTER_UNSUPPORTED = new ErrorCode(1_100_000_187, "打印适配器未配置或不可用：{}");
+
 }
