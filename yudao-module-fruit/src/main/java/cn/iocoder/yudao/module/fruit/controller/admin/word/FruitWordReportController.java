@@ -2,13 +2,17 @@ package cn.iocoder.yudao.module.fruit.controller.admin.word;
 
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.CustomerStatementReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.CustomerStatementRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.DeliveryNoteReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.DeliveryNoteRespVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.FruitWordReportRecordPageReqVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.FruitWordReportRecordRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.QuotationProductOptionRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.QuotationSaveReqVO;
+import cn.iocoder.yudao.module.fruit.service.word.FruitWordReportRecordService;
 import cn.iocoder.yudao.module.fruit.service.word.FruitWordReportService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -45,6 +49,8 @@ public class FruitWordReportController {
 
     @Resource
     private FruitWordReportService wordReportService;
+    @Resource
+    private FruitWordReportRecordService wordReportRecordService;
 
     @GetMapping("/template-fields")
     @Operation(summary = "获得检验报告模板可用占位符")
@@ -123,6 +129,38 @@ public class FruitWordReportController {
         String date = (reqVO.getQuotationDate() == null ? LocalDate.now() : reqVO.getQuotationDate())
                 .format(DateTimeFormatter.BASIC_ISO_DATE);
         downloadDocx(wordReportService.generateQuotation(reqVO), "报价单_" + date + ".docx", response);
+    }
+
+    @GetMapping("/record/page")
+    @Operation(summary = "查询 Word 报告生成记录分页")
+    @PreAuthorize("@ss.hasPermission('fruit:word-report:generate')")
+    public CommonResult<PageResult<FruitWordReportRecordRespVO>> getRecordPage(@Valid FruitWordReportRecordPageReqVO reqVO) {
+        return success(wordReportRecordService.getRecordPage(reqVO));
+    }
+
+    @GetMapping("/record/get")
+    @Operation(summary = "获得 Word 报告生成记录详情（含数据快照）")
+    @PreAuthorize("@ss.hasPermission('fruit:word-report:generate')")
+    public CommonResult<FruitWordReportRecordRespVO> getRecord(@RequestParam("id") Long id) {
+        return success(wordReportRecordService.getRecord(id));
+    }
+
+    @DeleteMapping("/record/delete")
+    @Operation(summary = "删除 Word 报告生成记录")
+    @PreAuthorize("@ss.hasPermission('fruit:word-report:generate')")
+    public CommonResult<Boolean> deleteRecord(@RequestParam("id") Long id) {
+        wordReportRecordService.deleteRecord(id);
+        return success(true);
+    }
+
+    @PostMapping("/record/download")
+    @Operation(summary = "按报告生成记录的数据快照重新生成并下载 .docx")
+    @PreAuthorize("@ss.hasPermission('fruit:word-report:generate')")
+    public void downloadFromRecord(@RequestParam("id") Long id, HttpServletResponse response) throws IOException {
+        FruitWordReportRecordRespVO record = wordReportRecordService.getRecord(id);
+        String filename = (StrUtil.isNotBlank(record.getTitle()) ? record.getTitle() : "Word报告")
+                + (StrUtil.isNotBlank(record.getBizNo()) ? "_" + record.getBizNo() : "") + ".docx";
+        downloadDocx(wordReportService.generateFromRecord(id), filename, response);
     }
 
     private static void downloadDocx(byte[] content, String filename, HttpServletResponse response) throws IOException {

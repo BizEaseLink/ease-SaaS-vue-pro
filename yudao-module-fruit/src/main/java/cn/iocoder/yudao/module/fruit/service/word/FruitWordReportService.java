@@ -60,4 +60,9 @@ public interface FruitWordReportService {
      */
     byte[] generateQuotation(QuotationSaveReqVO reqVO);
 
+    /**
+     * 按生成记录的数据结构快照重新生成 .docx（不新增记录）
+     */
+    byte[] generateFromRecord(Long recordId);
+
 }

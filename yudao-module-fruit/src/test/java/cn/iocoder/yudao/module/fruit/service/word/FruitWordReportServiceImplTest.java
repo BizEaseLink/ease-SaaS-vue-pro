@@ -5,6 +5,7 @@ import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.CustomerStatementR
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.CustomerStatementRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.DeliveryNoteReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.DeliveryNoteRespVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.FruitWordReportRecordRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.QuotationSaveReqVO;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -41,6 +43,9 @@ class FruitWordReportServiceImplTest {
 
     @Mock
     private FruitWordReportDataService wordReportDataService;
+
+    @Mock
+    private FruitWordReportRecordService wordReportRecordService;
 
     private static String allText(XWPFDocument doc) throws Exception {
         StringBuilder sb = new StringBuilder();
@@ -268,6 +273,23 @@ class FruitWordReportServiceImplTest {
     void testGetTemplateFields() {
         assertTrue(wordReportService.getTemplateFields().contains("batchNo"));
         assertTrue(wordReportService.getTemplateFields().contains("amount"));
+    }
+
+    @Test
+    void testGenerateFromRecordSnapshot() throws Exception {
+        FruitWordReportRecordRespVO record = new FruitWordReportRecordRespVO();
+        record.setReportType("QUOTATION");
+        record.setDataJson("{\"quotationNo\":\"Q-SNAP-001\",\"customerName\":\"快照客户\","
+                + "\"items\":[{\"productName\":\"冻干草莓\",\"quantity\":1,\"weight\":10,\"unitPrice\":20}]}");
+        when(wordReportRecordService.getRecord(99L)).thenReturn(record);
+
+        byte[] docx = wordReportService.generateFromRecord(99L);
+        try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(docx))) {
+            String text = allText(doc);
+            assertTrue(text.contains("Q-SNAP-001"));
+            assertTrue(text.contains("快照客户"));
+            assertTrue(text.contains("200.00"));
+        }
     }
 
 }

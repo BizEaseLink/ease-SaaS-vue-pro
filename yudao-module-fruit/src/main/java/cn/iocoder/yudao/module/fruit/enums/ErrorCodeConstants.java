@@ -290,5 +290,6 @@ public interface ErrorCodeConstants {
     // ========== Word 单据报告（对账表 / 出货单 / 检验报告 / 报价单） ==========
     ErrorCode WORD_REPORT_PARAM_INVALID = new ErrorCode(1_100_000_194, "Word 单据报告参数错误：{}");
     ErrorCode WORD_REPORT_TEMPLATE_UPLOAD_INVALID = new ErrorCode(1_100_000_195, "上传的 Word 模板非法或不可读：{}");
+    ErrorCode WORD_REPORT_NOT_EXISTS = new ErrorCode(1_100_000_196, "Word 报告生成记录不存在");
 
 }

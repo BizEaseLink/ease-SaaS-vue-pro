@@ -1,11 +1,13 @@
 package cn.iocoder.yudao.module.fruit.service.word;
 
 import cn.hutool.core.util.StrUtil;
+import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.security.core.service.SecurityFrameworkService;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.CustomerStatementReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.CustomerStatementRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.DeliveryNoteReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.DeliveryNoteRespVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.FruitWordReportRecordRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.QuotationProductOptionRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.QuotationSaveReqVO;
 import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
@@ -26,6 +28,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -33,6 +36,7 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.WORD_REPORT_GENERATE_FAILED;
+import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.WORD_REPORT_NOT_EXISTS;
 import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.WORD_REPORT_PARAM_INVALID;
 import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.WORD_REPORT_TEMPLATE_INVALID;
 
@@ -64,14 +68,15 @@ public class FruitWordReportServiceImpl implements FruitWordReportService {
     private SecurityFrameworkService securityFrameworkService;
     @Resource
     private FruitWordReportDataService wordReportDataService;
+    @Resource
+    private FruitWordReportRecordService wordReportRecordService;
 
     @Override
     public byte[] generateInspectionReport(Map<String, Object> data) {
-        try (XWPFDocument document = loadTemplate()) {
-            return WordPlaceholderRenderer.render(document, buildInspectionFields(data));
-        } catch (IOException e) {
-            throw exception(WORD_REPORT_GENERATE_FAILED, e.getMessage());
-        }
+        Map<String, String> fields = buildInspectionFields(data);
+        wordReportRecordService.saveRecord("INSPECTION", fields.get("reportNo"), "成品检验报告", null,
+                fields.get("companyName"), data, fields);
+        return renderInspectionReport(fields);
     }
 
     @Override
@@ -79,10 +84,23 @@ public class FruitWordReportServiceImpl implements FruitWordReportService {
         if (templateBytes == null || templateBytes.length == 0) {
             throw exception(WORD_REPORT_TEMPLATE_INVALID, "模板文件为空");
         }
+        Map<String, String> fields = buildInspectionFields(data);
+        Map<String, Object> params = new HashMap<>(data == null ? Collections.emptyMap() : data);
+        params.put("_template", "uploaded");
+        wordReportRecordService.saveRecord("INSPECTION", fields.get("reportNo"), "成品检验报告（自有模板）", null,
+                fields.get("companyName"), params, fields);
         try (XWPFDocument document = new XWPFDocument(new ByteArrayInputStream(templateBytes))) {
-            return WordPlaceholderRenderer.render(document, buildInspectionFields(data));
+            return WordPlaceholderRenderer.render(document, fields);
         } catch (IOException e) {
             throw exception(WORD_REPORT_TEMPLATE_INVALID, e.getMessage());
+        }
+    }
+
+    private byte[] renderInspectionReport(Map<String, String> fields) {
+        try (XWPFDocument document = loadTemplate()) {
+            return WordPlaceholderRenderer.render(document, fields);
+        } catch (IOException e) {
+            throw exception(WORD_REPORT_GENERATE_FAILED, e.getMessage());
         }
     }
 
@@ -92,13 +110,72 @@ public class FruitWordReportServiceImpl implements FruitWordReportService {
     }
 
     @Override
+    public byte[] generateCustomerStatement(CustomerStatementReqVO reqVO) {
+        CustomerStatementRespVO data = wordReportDataService.buildCustomerStatement(reqVO);
+        String bizNo = reqVO.getStartDate() + "~" + reqVO.getEndDate();
+        wordReportRecordService.saveRecord("STATEMENT", bizNo, "客户对账表", reqVO.getCustomerId(),
+                data.getCustomerName(), reqVO, data);
+        return renderCustomerStatement(data, reqVO);
+    }
+
+    @Override
+    public byte[] generateDeliveryNote(DeliveryNoteReqVO reqVO) {
+        DeliveryNoteRespVO data = wordReportDataService.buildDeliveryNote(reqVO);
+        wordReportRecordService.saveRecord("DELIVERY", data.getDeliveryNo(), "出货单", null,
+                data.getCustomerName(), reqVO, data);
+        return renderDeliveryNote(data);
+    }
+
+    @Override
+    public byte[] generateQuotation(QuotationSaveReqVO reqVO) {
+        LocalDate quoteDate = reqVO.getQuotationDate() == null ? LocalDate.now() : reqVO.getQuotationDate();
+        String quoteNo = StrUtil.isBlank(reqVO.getQuotationNo())
+                ? "Q-" + quoteDate.format(DateTimeFormatter.BASIC_ISO_DATE) + "-" + LocalDateTime.now().format(REPORT_NO_FMT)
+                : reqVO.getQuotationNo();
+        reqVO.setQuotationNo(quoteNo);
+        reqVO.setQuotationDate(quoteDate);
+        wordReportRecordService.saveRecord("QUOTATION", quoteNo, "报价单", reqVO.getCustomerId(),
+                reqVO.getCustomerName(), reqVO, reqVO);
+        return renderQuotation(reqVO, quoteNo, quoteDate);
+    }
+
+    @Override
+    public byte[] generateFromRecord(Long recordId) {
+        FruitWordReportRecordRespVO record = wordReportRecordService.getRecord(recordId);
+        String type = record.getReportType();
+        String dataJson = record.getDataJson();
+        String paramsJson = record.getParamsJson();
+        if (StrUtil.isBlank(dataJson)) {
+            throw exception(WORD_REPORT_NOT_EXISTS);
+        }
+        if ("STATEMENT".equals(type)) {
+            CustomerStatementRespVO data = JsonUtils.parseObject(dataJson, CustomerStatementRespVO.class);
+            CustomerStatementReqVO params = StrUtil.isBlank(paramsJson) ? new CustomerStatementReqVO()
+                    : JsonUtils.parseObject(paramsJson, CustomerStatementReqVO.class);
+            return renderCustomerStatement(data, params);
+        }
+        if ("DELIVERY".equals(type)) {
+            return renderDeliveryNote(JsonUtils.parseObject(dataJson, DeliveryNoteRespVO.class));
+        }
+        if ("QUOTATION".equals(type)) {
+            QuotationSaveReqVO data = JsonUtils.parseObject(dataJson, QuotationSaveReqVO.class);
+            return renderQuotation(data, data.getQuotationNo(),
+                    data.getQuotationDate() == null ? LocalDate.now() : data.getQuotationDate());
+        }
+        if ("INSPECTION".equals(type)) {
+            @SuppressWarnings("unchecked")
+            Map<String, String> fields = JsonUtils.parseObject(dataJson, Map.class);
+            return renderInspectionReport(fields);
+        }
+        throw exception(WORD_REPORT_PARAM_INVALID, "未知报告类型：" + type);
+    }
+
+    @Override
     public CustomerStatementRespVO getCustomerStatementData(CustomerStatementReqVO reqVO) {
         return wordReportDataService.buildCustomerStatement(reqVO);
     }
 
-    @Override
-    public byte[] generateCustomerStatement(CustomerStatementReqVO reqVO) {
-        CustomerStatementRespVO data = wordReportDataService.buildCustomerStatement(reqVO);
+    private byte[] renderCustomerStatement(CustomerStatementRespVO data, CustomerStatementReqVO reqVO) {
         try (XWPFDocument doc = WordDocumentBuilder.newDocument()) {
             WordDocumentBuilder.addTitle(doc, "客户对账表");
             WordDocumentBuilder.addInfoTable(doc, Arrays.asList(
@@ -199,9 +276,7 @@ public class FruitWordReportServiceImpl implements FruitWordReportService {
         return wordReportDataService.buildDeliveryNote(reqVO);
     }
 
-    @Override
-    public byte[] generateDeliveryNote(DeliveryNoteReqVO reqVO) {
-        DeliveryNoteRespVO data = wordReportDataService.buildDeliveryNote(reqVO);
+    private byte[] renderDeliveryNote(DeliveryNoteRespVO data) {
         try (XWPFDocument doc = WordDocumentBuilder.newDocument()) {
             WordDocumentBuilder.addTitle(doc, "出货单");
             WordDocumentBuilder.addInfoTable(doc, Arrays.asList(
@@ -259,12 +334,7 @@ public class FruitWordReportServiceImpl implements FruitWordReportService {
         return wordReportDataService.buildQuotationProductOptions();
     }
 
-    @Override
-    public byte[] generateQuotation(QuotationSaveReqVO reqVO) {
-        LocalDate quoteDate = reqVO.getQuotationDate() == null ? LocalDate.now() : reqVO.getQuotationDate();
-        String quoteNo = StrUtil.isBlank(reqVO.getQuotationNo())
-                ? "Q-" + quoteDate.format(DateTimeFormatter.BASIC_ISO_DATE) + "-" + LocalDateTime.now().format(REPORT_NO_FMT)
-                : reqVO.getQuotationNo();
+    private byte[] renderQuotation(QuotationSaveReqVO reqVO, String quoteNo, LocalDate quoteDate) {
         try (XWPFDocument doc = WordDocumentBuilder.newDocument()) {
             WordDocumentBuilder.addTitle(doc, "报价单");
             WordDocumentBuilder.addInfoTable(doc, Arrays.asList(
