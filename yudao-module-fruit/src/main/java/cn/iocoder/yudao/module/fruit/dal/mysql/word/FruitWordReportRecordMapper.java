@@ -14,6 +14,14 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface FruitWordReportRecordMapper extends BaseMapperX<FruitWordReportRecordDO> {
 
+    default FruitWordReportRecordDO selectByTypeAndBizNo(String reportType, String bizNo) {
+        return selectOne(new LambdaQueryWrapperX<FruitWordReportRecordDO>()
+                .eq(FruitWordReportRecordDO::getReportType, reportType)
+                .eq(FruitWordReportRecordDO::getBizNo, bizNo)
+                .orderByAsc(FruitWordReportRecordDO::getId)
+                .last("LIMIT 1"));
+    }
+
     default PageResult<FruitWordReportRecordDO> selectPage(FruitWordReportRecordPageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<FruitWordReportRecordDO>()
                 .eqIfPresent(FruitWordReportRecordDO::getReportType, reqVO.getReportType())

@@ -10,6 +10,7 @@ import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.FruitWordReportRec
 import cn.iocoder.yudao.module.fruit.dal.dataobject.word.FruitWordReportRecordDO;
 import cn.iocoder.yudao.module.fruit.dal.mysql.word.FruitWordReportRecordMapper;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 
@@ -25,11 +26,17 @@ public class FruitWordReportRecordServiceImpl implements FruitWordReportRecordSe
     private FruitWordReportRecordMapper recordMapper;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long saveRecord(String reportType, String bizNo, String title, Long customerId, String customerName,
                            Object params, Object data) {
+        String safeBizNo = StrUtil.isBlank(bizNo) ? "" : StrUtil.maxLength(bizNo, 100);
+        FruitWordReportRecordDO exists = recordMapper.selectByTypeAndBizNo(reportType, safeBizNo);
+        if (exists != null) {
+            return exists.getId();
+        }
         FruitWordReportRecordDO record = FruitWordReportRecordDO.builder()
                 .reportType(reportType)
-                .bizNo(StrUtil.maxLength(bizNo, 100))
+                .bizNo(safeBizNo)
                 .title(StrUtil.maxLength(title, 200))
                 .customerId(customerId)
                 .customerName(StrUtil.maxLength(customerName, 100))
@@ -38,6 +45,27 @@ public class FruitWordReportRecordServiceImpl implements FruitWordReportRecordSe
                 .build();
         recordMapper.insert(record);
         return record.getId();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean submitRecord(String reportType, String bizNo, String title, Long customerId, String customerName,
+                                String paramsJson, String dataJson) {
+        String safeBizNo = StrUtil.isBlank(bizNo) ? "" : StrUtil.maxLength(bizNo, 100);
+        if (recordMapper.selectByTypeAndBizNo(reportType, safeBizNo) != null) {
+            return false;
+        }
+        FruitWordReportRecordDO record = FruitWordReportRecordDO.builder()
+                .reportType(reportType)
+                .bizNo(safeBizNo)
+                .title(StrUtil.maxLength(title, 200))
+                .customerId(customerId)
+                .customerName(StrUtil.maxLength(customerName, 100))
+                .paramsJson(paramsJson)
+                .dataJson(dataJson)
+                .build();
+        recordMapper.insert(record);
+        return true;
     }
 
     @Override

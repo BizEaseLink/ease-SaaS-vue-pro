@@ -10,6 +10,7 @@ import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.DeliveryNoteReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.DeliveryNoteRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.FruitWordReportRecordPageReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.FruitWordReportRecordRespVO;
+import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.FruitWordReportRecordSubmitReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.QuotationProductOptionRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.word.vo.QuotationSaveReqVO;
 import cn.iocoder.yudao.module.fruit.service.word.FruitWordReportRecordService;
@@ -151,6 +152,15 @@ public class FruitWordReportController {
     public CommonResult<Boolean> deleteRecord(@RequestParam("id") Long id) {
         wordReportRecordService.deleteRecord(id);
         return success(true);
+    }
+
+    @PostMapping("/record/submit")
+    @Operation(summary = "打印/PDF 确认后提交生成记录（同一单据只记一次，返回是否新建）")
+    @PreAuthorize("@ss.hasPermission('fruit:word-report:generate')")
+    public CommonResult<Boolean> submitRecord(@Valid @RequestBody FruitWordReportRecordSubmitReqVO reqVO) {
+        return success(wordReportRecordService.submitRecord(reqVO.getReportType(), reqVO.getBizNo(),
+                reqVO.getTitle(), reqVO.getCustomerId(), reqVO.getCustomerName(),
+                reqVO.getParamsJson(), reqVO.getDataJson()));
     }
 
     @PostMapping("/record/download")
