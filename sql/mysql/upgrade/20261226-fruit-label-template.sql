@@ -13,6 +13,7 @@ CREATE TABLE `fruit_label_template` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '编号',
   `template_name` VARCHAR(128) NOT NULL COMMENT '模板名称',
   `template_code` VARCHAR(64) NOT NULL COMMENT '模板编码（唯一，D13）',
+  `biz_type` VARCHAR(32) NULL DEFAULT NULL COMMENT '绑定单据类型（空表示通用模板）',
   `size_width` DECIMAL(8,2) NOT NULL DEFAULT 80.00 COMMENT '标签宽(mm)',
   `size_height` DECIMAL(8,2) NOT NULL DEFAULT 90.00 COMMENT '标签高(mm)',
   `printer_type` VARCHAR(32) NOT NULL DEFAULT 'THERMAL' COMMENT '打印机类型（THERMAL 热敏 / TRANSFER 热转印，预留）',

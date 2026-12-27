@@ -22,6 +22,14 @@ public class FruitPrintRecordRespVO {
     private String dataSnapshot;
     @Schema(description = "实际打印份数")
     private Integer printCount;
+    @Schema(description = "打印方式")
+    private String adapterType;
+    @Schema(description = "热敏打印分辨率")
+    private String printDpi;
+    @Schema(description = "热敏打印指令集")
+    private String printCommand;
+    @Schema(description = "蓝牙打印机名称")
+    private String deviceName;
     @Schema(description = "打印时间")
     private LocalDateTime printTime;
     @Schema(description = "操作人")

@@ -106,7 +106,7 @@ public class FruitTypeController {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<FruitTypeDO> list = typeService.getTypePage(pageReqVO).getList();
         // 导出 Excel
-        ExcelUtils.write(response, "水果品种.xls", "数据", FruitTypeRespVO.class,
+        ExcelUtils.write(response, "水果品种.xlsx", "数据", FruitTypeRespVO.class,
                         BeanUtils.toBean(list, FruitTypeRespVO.class));
     }
 

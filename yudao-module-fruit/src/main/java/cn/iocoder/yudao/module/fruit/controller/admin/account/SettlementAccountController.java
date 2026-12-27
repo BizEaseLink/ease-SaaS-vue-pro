@@ -106,7 +106,7 @@ public class SettlementAccountController {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<SettlementAccountDO> list = settlementAccountService.getSettlementAccountPage(pageReqVO).getList();
         // 导出 Excel
-        ExcelUtils.write(response, "收付款结算账户.xls", "数据", SettlementAccountRespVO.class,
+        ExcelUtils.write(response, "收付款结算账户.xlsx", "数据", SettlementAccountRespVO.class,
                         BeanUtils.toBean(list, SettlementAccountRespVO.class));
     }
 

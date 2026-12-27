@@ -34,6 +34,15 @@ public class SalesDeliverySaveReqVO {
     @NotNull(message = "发货时间不能为空")
     private LocalDateTime deliveryTime;
 
+    @Schema(description = "司机姓名", example = "张三")
+    private String driverName;
+
+    @Schema(description = "司机电话", example = "13800000000")
+    private String driverPhone;
+
+    @Schema(description = "车牌号", example = "粤B12345")
+    private String vehicleNo;
+
     @Schema(description = "备注", example = "随便")
     private String remark;
 

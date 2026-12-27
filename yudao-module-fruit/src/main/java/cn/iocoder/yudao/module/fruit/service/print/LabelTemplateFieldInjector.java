@@ -57,6 +57,16 @@ public final class LabelTemplateFieldInjector {
                             } else {
                                 copy.put("value", "");
                             }
+                        } else if (data != null) {
+                            // 固定文字元素（无 field）：预览中允许临时修改，冻结时以最终 text 为准
+                            JsonNode idNode = element.get("id");
+                            String elementId = idNode == null || idNode.isNull() ? null : idNode.asText();
+                            if (elementId != null && data.containsKey(elementId) && data.get(elementId) != null) {
+                                String text = String.valueOf(data.get(elementId));
+                                copy.put("text", text);
+                                copy.put("value", text);
+                                fields.put(elementId, text);
+                            }
                         }
                         elements.add(copy);
                     }

@@ -75,12 +75,20 @@ public class FruitLabelTemplateController {
         return success(true);
     }
 
+    @PutMapping("/update-meta")
+    @Operation(summary = "更新标签模板基础信息（列表内联编辑，不生成新版本）")
+    @PreAuthorize("@ss.hasPermission('fruit:label-template:update')")
+    public CommonResult<Boolean> updateMeta(@Valid @RequestBody FruitLabelTemplateMetaUpdateReqVO updateReqVO) {
+        templateService.updateLabelTemplateMeta(updateReqVO);
+        return success(true);
+    }
+
     @PostMapping("/copy")
     @Operation(summary = "复制标签模板")
     @PreAuthorize("@ss.hasPermission('fruit:label-template:update')")
     public CommonResult<Long> copyTemplate(@RequestParam("sourceId") Long sourceId,
                                            @RequestParam("templateName") String templateName,
-                                           @RequestParam("templateCode") String templateCode) {
+                                           @RequestParam(value = "templateCode", required = false) String templateCode) {
         return success(templateService.copyLabelTemplate(sourceId, templateName, templateCode));
     }
 
@@ -101,14 +109,16 @@ public class FruitLabelTemplateController {
     }
 
     @PostMapping("/validate")
-    @Operation(summary = "校验标签模板 JSON 与可用动态字段")
+    @Operation(summary = "校验标签模板 JSON 与可用动态字段（可按单据类型校验）")
     @PreAuthorize("@ss.hasPermission('fruit:label-template:query')")
     public CommonResult<Map<String, Object>> validateJson(@RequestBody Map<String, String> body) {
-        String error = LabelTemplateJsonValidator.validate(body.get("templateJson"));
+        String bizType = body.get("bizType");
+        String error = LabelTemplateJsonValidator.validate(body.get("templateJson"), bizType);
         if (error != null) {
             throw exception(LABEL_TEMPLATE_JSON_INVALID, error);
         }
-        return success(java.util.Collections.singletonMap("allowedFields", LabelTemplateJsonValidator.getAllowedFields()));
+        return success(java.util.Collections.singletonMap("allowedFields",
+                LabelTemplateJsonValidator.getAllowedFields(bizType)));
     }
 
 }

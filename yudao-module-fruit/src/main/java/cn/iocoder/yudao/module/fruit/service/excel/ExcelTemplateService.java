@@ -90,14 +90,18 @@ public class ExcelTemplateService {
 
         for (int i = 0; i < headers.length; i++) {
             Row row = sheet.createRow(i + 1);
-            row.createCell(0).setCellValue(headers[i]);
-            row.createCell(1).setCellValue(sample[i]);
+            String header = headers[i];
+            row.createCell(0).setCellValue(header);
+            row.createCell(1).setCellValue(
+                    "状态（0开启 1停用）".equals(header)
+                            ? "0（开启）或 1（停用），也可填「开启」「停用」；留空默认开启（与列表显示一致）"
+                            : sample[i]);
         }
 
         // 追加通用说明
         Row tipRow = sheet.createRow(headers.length + 2);
         tipRow.createCell(0).setCellValue("通用说明");
-        tipRow.createCell(1).setCellValue("1. 请在第 2 行起填写数据，覆盖示例行；2. 编码留空则系统自动生成；3. 状态填 0（开启）或 1（停用）；4. 导入时全部行校验通过才会写库，任一行有错则整体不写库。");
+        tipRow.createCell(1).setCellValue("1. 请在第 2 行起填写数据，覆盖示例行；2. 编码留空则系统自动生成；3. 状态填 0（开启）或 1（停用），与列表导出一致；4. 导入时全部行校验通过才会写库，任一行有错则整体不写库。");
 
         sheet.setColumnWidth(0, 16 * 256);
         sheet.setColumnWidth(1, 80 * 256);

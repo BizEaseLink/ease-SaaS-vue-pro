@@ -107,7 +107,7 @@ public class ProductAttributeController {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<ProductAttributeDO> list = productAttributeService.getProductAttributePage(pageReqVO).getList();
         // 导出 Excel
-        ExcelUtils.write(response, "产品属性定义.xls", "数据", ProductAttributeRespVO.class,
+        ExcelUtils.write(response, "产品属性定义.xlsx", "数据", ProductAttributeRespVO.class,
                         BeanUtils.toBean(list, ProductAttributeRespVO.class));
     }
 

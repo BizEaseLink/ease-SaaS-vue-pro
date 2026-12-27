@@ -27,6 +27,10 @@ public class FruitPrintRecordDO extends BaseDO {
     private String templateSnapshot;
     private String dataSnapshot;
     private Integer printCount;
+    private String adapterType;
+    private String printDpi;
+    private String printCommand;
+    private String deviceName;
     private LocalDateTime printTime;
     private String operator;
 

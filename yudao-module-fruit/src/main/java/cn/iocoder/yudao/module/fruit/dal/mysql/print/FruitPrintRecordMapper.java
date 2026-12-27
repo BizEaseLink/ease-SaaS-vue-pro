@@ -18,6 +18,8 @@ public interface FruitPrintRecordMapper extends BaseMapperX<FruitPrintRecordDO> 
     default PageResult<FruitPrintRecordDO> selectPage(FruitPrintRecordPageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<FruitPrintRecordDO>()
                 .eqIfPresent(FruitPrintRecordDO::getPrintJobId, reqVO.getPrintJobId())
+                .likeIfPresent(FruitPrintRecordDO::getOperator, reqVO.getOperator())
+                .betweenIfPresent(FruitPrintRecordDO::getPrintTime, reqVO.getPrintTimeStart(), reqVO.getPrintTimeEnd())
                 .orderByDesc(FruitPrintRecordDO::getId));
     }
 

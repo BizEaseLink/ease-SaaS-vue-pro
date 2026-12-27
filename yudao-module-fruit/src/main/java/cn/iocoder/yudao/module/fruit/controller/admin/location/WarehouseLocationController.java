@@ -107,7 +107,7 @@ public class WarehouseLocationController {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<WarehouseLocationDO> list = warehouseLocationService.getWarehouseLocationPage(pageReqVO).getList();
         // 导出 Excel
-        ExcelUtils.write(response, "库位/冰库分区.xls", "数据", WarehouseLocationRespVO.class,
+        ExcelUtils.write(response, "库位/冰库分区.xlsx", "数据", WarehouseLocationRespVO.class,
                         BeanUtils.toBean(list, WarehouseLocationRespVO.class));
     }
 

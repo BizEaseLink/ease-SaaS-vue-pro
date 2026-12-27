@@ -1,11 +1,13 @@
 package cn.iocoder.yudao.module.fruit.service.label;
 
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
+import cn.iocoder.yudao.module.fruit.controller.admin.label.vo.FruitLabelTemplateMetaUpdateReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.label.vo.FruitLabelTemplateSaveReqVO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.label.FruitLabelTemplateDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.label.FruitLabelTemplateVersionDO;
 import cn.iocoder.yudao.module.fruit.dal.mysql.label.FruitLabelTemplateMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.label.FruitLabelTemplateVersionMapper;
+import cn.iocoder.yudao.module.fruit.service.coderule.CodeRuleService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -18,6 +20,7 @@ import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.LABEL_TEMPL
 import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.LABEL_TEMPLATE_JSON_INVALID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
@@ -33,11 +36,15 @@ class FruitLabelTemplateServiceImplTest {
     private FruitLabelTemplateMapper templateMapper;
     @Mock
     private FruitLabelTemplateVersionMapper versionMapper;
+    @Mock
+    private CodeRuleService codeRuleService;
 
     private static final String JSON_V1 = "{\"width\":80,\"height\":90,\"elements\":["
             + "{\"type\":\"TEXT\",\"x\":5,\"y\":5,\"w\":40,\"h\":10,\"field\":\"productName\"}]}";
     private static final String JSON_V2 = "{\"width\":80,\"height\":90,\"elements\":["
             + "{\"type\":\"TEXT\",\"x\":5,\"y\":5,\"w\":40,\"h\":10,\"field\":\"batchNo\"}]}";
+    private static final String JSON_RECEIPT = "{\"width\":80,\"height\":90,\"elements\":["
+            + "{\"type\":\"TEXT\",\"x\":5,\"y\":5,\"w\":40,\"h\":10,\"field\":\"receiptNo\"}]}";
 
     @Test
     void testCreate_writesInitialVersion() {
@@ -137,6 +144,97 @@ class FruitLabelTemplateServiceImplTest {
 
         verify(versionMapper, never()).insert(any(FruitLabelTemplateVersionDO.class));
         verify(templateMapper, times(1)).updateById(any(FruitLabelTemplateDO.class));
+    }
+
+    @Test
+    void testCreate_blankCode_generatedByCodeRule() {
+        FruitLabelTemplateSaveReqVO req = new FruitLabelTemplateSaveReqVO();
+        req.setTemplateName("规则编码标签");
+        req.setTemplateJson(JSON_V1);
+        when(codeRuleService.createCodeUnique(eq("LABEL_TEMPLATE"), any())).thenAnswer(inv -> {
+            java.util.function.Consumer<String> check = inv.getArgument(1);
+            check.accept("LT20260001");
+            return "LT20260001";
+        });
+        when(templateMapper.selectByCodeIncludeDeleted("LT20260001")).thenReturn(null);
+        when(templateMapper.insert(any(FruitLabelTemplateDO.class))).thenAnswer(inv -> {
+            FruitLabelTemplateDO saved = inv.getArgument(0);
+            saved.setId(101L);
+            return 1;
+        });
+
+        assertEquals(101L, templateService.createLabelTemplate(req));
+        assertEquals("LT20260001", req.getTemplateCode());
+        org.mockito.ArgumentCaptor<FruitLabelTemplateDO> captor =
+                org.mockito.ArgumentCaptor.forClass(FruitLabelTemplateDO.class);
+        verify(templateMapper).insert(captor.capture());
+        assertEquals("LT20260001", captor.getValue().getTemplateCode());
+    }
+
+    @Test
+    void testUpdate_blankCode_keepsExistingCode() {
+        FruitLabelTemplateDO existing = FruitLabelTemplateDO.builder()
+                .id(100L).templateCode("LT20260001").currentVersion(1).status("ENABLED").build();
+        when(templateMapper.selectById(100L)).thenReturn(existing);
+        when(templateMapper.selectByCodeIncludeDeleted("LT20260001")).thenReturn(existing);
+        when(versionMapper.selectByTemplateIdAndVersion(100L, 1))
+                .thenReturn(FruitLabelTemplateVersionDO.builder().templateJson(JSON_V1).build());
+
+        FruitLabelTemplateSaveReqVO req = new FruitLabelTemplateSaveReqVO();
+        req.setId(100L);
+        req.setTemplateName("改名不改进码");
+        req.setTemplateJson(JSON_V1);
+        templateService.updateLabelTemplate(req);
+
+        org.mockito.ArgumentCaptor<FruitLabelTemplateDO> captor =
+                org.mockito.ArgumentCaptor.forClass(FruitLabelTemplateDO.class);
+        verify(templateMapper).updateById(captor.capture());
+        assertEquals("LT20260001", captor.getValue().getTemplateCode());
+        verifyNoInteractions(codeRuleService);
+    }
+
+    @Test
+    void testUpdateMeta_inlineEditDoesNotCreateVersion() {
+        FruitLabelTemplateDO existing = FruitLabelTemplateDO.builder()
+                .id(100L).templateName("旧名").templateCode("LT20260001")
+                .bizType("RAW_RECEIPT").status("ENABLED").currentVersion(1).build();
+        when(templateMapper.selectById(100L)).thenReturn(existing);
+        when(templateMapper.selectByCodeIncludeDeleted("LT20260001")).thenReturn(existing);
+
+        FruitLabelTemplateMetaUpdateReqVO req = new FruitLabelTemplateMetaUpdateReqVO();
+        req.setId(100L);
+        req.setTemplateName("新名");
+        req.setStatus("DISABLED");
+        req.setRemark("列表直接改");
+        templateService.updateLabelTemplateMeta(req);
+
+        org.mockito.ArgumentCaptor<FruitLabelTemplateDO> captor =
+                org.mockito.ArgumentCaptor.forClass(FruitLabelTemplateDO.class);
+        verify(templateMapper).updateById(captor.capture());
+        assertEquals("新名", captor.getValue().getTemplateName());
+        assertEquals("LT20260001", captor.getValue().getTemplateCode());
+        assertEquals("DISABLED", captor.getValue().getStatus());
+        assertEquals("RAW_RECEIPT", captor.getValue().getBizType());
+        verifyNoInteractions(versionMapper, codeRuleService);
+    }
+
+    @Test
+    void testUpdateMeta_rejectsBizTypeWhenJsonContainsForeignField() {
+        FruitLabelTemplateDO existing = FruitLabelTemplateDO.builder()
+                .id(100L).templateName("验收标签").templateCode("LT20260001")
+                .bizType("RAW_RECEIPT").status("ENABLED").currentVersion(1).build();
+        when(templateMapper.selectById(100L)).thenReturn(existing);
+        when(templateMapper.selectByCodeIncludeDeleted("LT20260001")).thenReturn(existing);
+        when(versionMapper.selectByTemplateIdAndVersion(100L, 1))
+                .thenReturn(FruitLabelTemplateVersionDO.builder().templateJson(JSON_RECEIPT).build());
+
+        FruitLabelTemplateMetaUpdateReqVO req = new FruitLabelTemplateMetaUpdateReqVO();
+        req.setId(100L);
+        req.setTemplateName("验收标签");
+        req.setBizType("SALES_ORDER");
+        ServiceException ex = assertThrows(ServiceException.class, () -> templateService.updateLabelTemplateMeta(req));
+        assertEquals(LABEL_TEMPLATE_JSON_INVALID.getCode(), ex.getCode());
+        verify(templateMapper, never()).updateById(any(FruitLabelTemplateDO.class));
     }
 
     @Test

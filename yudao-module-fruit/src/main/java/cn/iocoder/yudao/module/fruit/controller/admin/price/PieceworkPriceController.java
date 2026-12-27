@@ -108,7 +108,7 @@ public class PieceworkPriceController {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<PieceworkPriceDO> list = pieceworkPriceService.getPieceworkPricePage(pageReqVO).getList();
         // 导出 Excel
-        ExcelUtils.write(response, "计件默认单价.xls", "数据", PieceworkPriceRespVO.class,
+        ExcelUtils.write(response, "计件默认单价.xlsx", "数据", PieceworkPriceRespVO.class,
                         BeanUtils.toBean(list, PieceworkPriceRespVO.class));
     }
 

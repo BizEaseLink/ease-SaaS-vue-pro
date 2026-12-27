@@ -106,7 +106,7 @@ public class ProductController {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<ProductDO> list = productService.getProductPage(pageReqVO).getList();
         // 导出 Excel
-        ExcelUtils.write(response, "产品 SKU.xls", "数据", ProductRespVO.class,
+        ExcelUtils.write(response, "产品 SKU.xlsx", "数据", ProductRespVO.class,
                         BeanUtils.toBean(list, ProductRespVO.class));
     }
 

@@ -17,6 +17,9 @@ public class FruitLabelTemplatePageReqVO extends PageParam {
     @Schema(description = "模板编码（模糊）")
     private String templateCode;
 
+    @Schema(description = "绑定单据类型（精确，空表示不筛选）")
+    private String bizType;
+
     @Schema(description = "状态（ENABLED / DISABLED）")
     private String status;
 

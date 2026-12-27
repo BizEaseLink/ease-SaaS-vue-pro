@@ -103,7 +103,7 @@ public class CodeRuleServiceImpl implements CodeRuleService {
             EMPLOYEE_CODE_DUPLICATE.getCode(), WAREHOUSE_CODE_DUPLICATE.getCode(), WAREHOUSE_LOCATION_CODE_DUPLICATE.getCode(),
             PRODUCT_CODE_DUPLICATE.getCode(), PROCESS_TYPE_CODE_DUPLICATE.getCode(), PRODUCT_ATTRIBUTE_CODE_DUPLICATE.getCode(),
             SETTLEMENT_ACCOUNT_CODE_DUPLICATE.getCode(), PIECEWORK_PRICE_DUPLICATE.getCode(), CODE_RULE_DUPLICATE.getCode(),
-            BATCH_NO_DUPLICATE.getCode()));
+            BATCH_NO_DUPLICATE.getCode(), LABEL_TEMPLATE_CODE_DUPLICATE.getCode()));
 
     private boolean isDuplicateCodeException(ServiceException e) {
         return DUPLICATE_CODE_ERRORS.contains(e.getCode());

@@ -22,15 +22,20 @@ public class PrintAdapterFactory {
     private List<LabelPrintAdapter> adapters;
 
     public LabelPrintAdapter getAdapter() {
-        String type = adapterType == null ? "BROWSER" : adapterType.toUpperCase();
+        return getAdapter(adapterType);
+    }
+
+    public LabelPrintAdapter getAdapter(String type) {
+        String normalized = type == null || type.trim().isEmpty()
+                ? "BROWSER" : type.trim().toUpperCase();
         if (adapters != null) {
             for (LabelPrintAdapter adapter : adapters) {
-                if (type.equals(adapter.getType())) {
+                if (normalized.equals(adapter.getType())) {
                     return adapter;
                 }
             }
         }
-        throw exception(PRINT_ADAPTER_UNSUPPORTED, type);
+        throw exception(PRINT_ADAPTER_UNSUPPORTED, normalized);
     }
 
 }

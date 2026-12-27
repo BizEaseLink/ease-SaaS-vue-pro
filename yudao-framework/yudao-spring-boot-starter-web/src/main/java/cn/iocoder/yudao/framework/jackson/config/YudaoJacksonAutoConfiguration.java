@@ -1,15 +1,15 @@
 package cn.iocoder.yudao.framework.jackson.config;
 
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
+import cn.iocoder.yudao.framework.common.util.json.databind.LocalDateIsoDeserializer;
+import cn.iocoder.yudao.framework.common.util.json.databind.LocalDateIsoSerializer;
 import cn.iocoder.yudao.framework.common.util.json.databind.NumberSerializer;
 import cn.iocoder.yudao.framework.common.util.json.databind.TimestampLocalDateTimeDeserializer;
 import cn.iocoder.yudao.framework.common.util.json.databind.TimestampLocalDateTimeSerializer;
 import com.fasterxml.jackson.databind.Module;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalTimeDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalTimeSerializer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -35,8 +35,8 @@ public class YudaoJacksonAutoConfiguration {
                 .serializerByType(Long.class, NumberSerializer.INSTANCE)
                 .serializerByType(Long.TYPE, NumberSerializer.INSTANCE)
                 // LocalDate / LocalTime
-                .serializerByType(LocalDate.class, LocalDateSerializer.INSTANCE)
-                .deserializerByType(LocalDate.class, LocalDateDeserializer.INSTANCE)
+                .serializerByType(LocalDate.class, LocalDateIsoSerializer.INSTANCE)
+                .deserializerByType(LocalDate.class, LocalDateIsoDeserializer.INSTANCE)
                 .serializerByType(LocalTime.class, LocalTimeSerializer.INSTANCE)
                 .deserializerByType(LocalTime.class, LocalTimeDeserializer.INSTANCE)
                 // LocalDateTime < - > EpochMillis
@@ -54,8 +54,8 @@ public class YudaoJacksonAutoConfiguration {
         m.addSerializer(Long.class, NumberSerializer.INSTANCE);
         m.addSerializer(Long.TYPE, NumberSerializer.INSTANCE);
         // LocalDate / LocalTime
-        m.addSerializer(LocalDate.class, LocalDateSerializer.INSTANCE);
-        m.addDeserializer(LocalDate.class, LocalDateDeserializer.INSTANCE);
+        m.addSerializer(LocalDate.class, LocalDateIsoSerializer.INSTANCE);
+        m.addDeserializer(LocalDate.class, LocalDateIsoDeserializer.INSTANCE);
         m.addSerializer(LocalTime.class, LocalTimeSerializer.INSTANCE);
         m.addDeserializer(LocalTime.class, LocalTimeDeserializer.INSTANCE);
         // LocalDateTime < - > EpochMillis

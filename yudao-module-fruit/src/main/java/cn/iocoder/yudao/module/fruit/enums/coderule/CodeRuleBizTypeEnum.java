@@ -24,6 +24,7 @@ public enum CodeRuleBizTypeEnum {
     PROCESS_TYPE("PROCESS_TYPE", "工序"),
     SETTLEMENT_ACCOUNT("SETTLEMENT_ACCOUNT", "结算账户"),
     PIECEWORK_PRICE("PIECEWORK_PRICE", "计件单价（无 code 字段，仅保留种子）"),
+    LABEL_TEMPLATE("LABEL_TEMPLATE", "标签模板编码"),
 
     // ========== 单据（no 编号，阶段 2+ 逐单接入） ==========
     PURCHASE_ORDER("PURCHASE_ORDER", "采购单"),

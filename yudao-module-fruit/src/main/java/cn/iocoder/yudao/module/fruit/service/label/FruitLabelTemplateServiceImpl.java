@@ -5,6 +5,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
+import cn.iocoder.yudao.module.fruit.controller.admin.label.vo.FruitLabelTemplateMetaUpdateReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.label.vo.FruitLabelTemplatePageReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.label.vo.FruitLabelTemplateRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.label.vo.FruitLabelTemplateSaveReqVO;
@@ -13,6 +14,8 @@ import cn.iocoder.yudao.module.fruit.dal.dataobject.label.FruitLabelTemplateDO;
 import cn.iocoder.yudao.module.fruit.dal.dataobject.label.FruitLabelTemplateVersionDO;
 import cn.iocoder.yudao.module.fruit.dal.mysql.label.FruitLabelTemplateMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.label.FruitLabelTemplateVersionMapper;
+import cn.iocoder.yudao.module.fruit.enums.coderule.CodeRuleBizTypeEnum;
+import cn.iocoder.yudao.module.fruit.service.coderule.CodeRuleService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
@@ -45,14 +48,20 @@ public class FruitLabelTemplateServiceImpl implements FruitLabelTemplateService 
     private FruitLabelTemplateMapper templateMapper;
     @Resource
     private FruitLabelTemplateVersionMapper versionMapper;
+    @Resource
+    private CodeRuleService codeRuleService;
 
     @Override
     public Long createLabelTemplate(FruitLabelTemplateSaveReqVO createReqVO) {
-        String jsonError = LabelTemplateJsonValidator.validate(createReqVO.getTemplateJson());
+        validateBizType(createReqVO.getBizType());
+        String jsonError = LabelTemplateJsonValidator.validate(createReqVO.getTemplateJson(), createReqVO.getBizType());
         if (jsonError != null) {
             throw exception(LABEL_TEMPLATE_JSON_INVALID, jsonError);
         }
         validateStatus(createReqVO.getStatus());
+        if (StrUtil.isBlank(createReqVO.getTemplateCode())) {
+            createReqVO.setTemplateCode(generateTemplateCode(null));
+        }
         validateCodeUnique(createReqVO.getTemplateCode(), null);
 
         FruitLabelTemplateDO template = BeanUtils.toBean(createReqVO, FruitLabelTemplateDO.class);
@@ -75,11 +84,14 @@ public class FruitLabelTemplateServiceImpl implements FruitLabelTemplateService 
         if (existing == null) {
             throw exception(LABEL_TEMPLATE_NOT_EXISTS);
         }
-        String jsonError = LabelTemplateJsonValidator.validate(updateReqVO.getTemplateJson());
+        validateBizType(updateReqVO.getBizType());
+        String jsonError = LabelTemplateJsonValidator.validate(updateReqVO.getTemplateJson(), updateReqVO.getBizType());
         if (jsonError != null) {
             throw exception(LABEL_TEMPLATE_JSON_INVALID, jsonError);
         }
         validateStatus(updateReqVO.getStatus());
+        // 更新时编码留空则沿用原编码，避免覆盖已按规则生成的编码
+        updateReqVO.setTemplateCode(StrUtil.blankToDefault(updateReqVO.getTemplateCode(), existing.getTemplateCode()));
         validateCodeUnique(updateReqVO.getTemplateCode(), existing.getId());
 
         FruitLabelTemplateDO update = BeanUtils.toBean(updateReqVO, FruitLabelTemplateDO.class);
@@ -88,6 +100,7 @@ public class FruitLabelTemplateServiceImpl implements FruitLabelTemplateService 
         update.setSizeHeight(size[1]);
         update.setPrinterType(StrUtil.blankToDefault(updateReqVO.getPrinterType(), existing.getPrinterType()));
         update.setStatus(StrUtil.blankToDefault(updateReqVO.getStatus(), existing.getStatus()));
+        update.setBizType(StrUtil.blankToDefault(updateReqVO.getBizType(), existing.getBizType()));
         templateMapper.updateById(update);
 
         FruitLabelTemplateVersionDO current = versionMapper.selectByTemplateIdAndVersion(
@@ -105,8 +118,43 @@ public class FruitLabelTemplateServiceImpl implements FruitLabelTemplateService 
     }
 
     @Override
+    public void updateLabelTemplateMeta(FruitLabelTemplateMetaUpdateReqVO updateReqVO) {
+        FruitLabelTemplateDO existing = templateMapper.selectById(updateReqVO.getId());
+        if (existing == null) {
+            throw exception(LABEL_TEMPLATE_NOT_EXISTS);
+        }
+        String nextBizType = StrUtil.blankToDefault(updateReqVO.getBizType(), existing.getBizType());
+        validateBizType(nextBizType);
+        validateStatus(updateReqVO.getStatus());
+        String nextCode = StrUtil.blankToDefault(updateReqVO.getTemplateCode(), existing.getTemplateCode());
+        validateCodeUnique(nextCode, existing.getId());
+        // 切换单据类型时，校验当前版本 JSON 是否仍在新单据类型字段白名单内
+        if (!Objects.equals(StrUtil.blankToDefault(existing.getBizType(), ""), StrUtil.blankToDefault(nextBizType, ""))) {
+            FruitLabelTemplateVersionDO current = versionMapper.selectByTemplateIdAndVersion(
+                    existing.getId(), existing.getCurrentVersion());
+            String jsonError = LabelTemplateJsonValidator.validate(
+                    current == null ? null : current.getTemplateJson(), nextBizType);
+            if (jsonError != null) {
+                throw exception(LABEL_TEMPLATE_JSON_INVALID, jsonError);
+            }
+        }
+        FruitLabelTemplateDO update = new FruitLabelTemplateDO();
+        update.setId(existing.getId());
+        update.setTemplateName(updateReqVO.getTemplateName());
+        update.setTemplateCode(nextCode);
+        update.setBizType(nextBizType);
+        update.setStatus(StrUtil.blankToDefault(updateReqVO.getStatus(), existing.getStatus()));
+        update.setPrinterType(StrUtil.blankToDefault(updateReqVO.getPrinterType(), existing.getPrinterType()));
+        update.setRemark(updateReqVO.getRemark());
+        templateMapper.updateById(update);
+    }
+
+    @Override
     public Long copyLabelTemplate(Long sourceId, String templateName, String templateCode) {
         FruitLabelTemplateDO source = getTemplateOrThrow(sourceId);
+        if (StrUtil.isBlank(templateCode)) {
+            templateCode = generateTemplateCode(null);
+        }
         validateCodeUnique(templateCode, null);
         FruitLabelTemplateVersionDO sourceVersion = versionMapper.selectByTemplateIdAndVersion(
                 source.getId(), source.getCurrentVersion());
@@ -116,6 +164,7 @@ public class FruitLabelTemplateServiceImpl implements FruitLabelTemplateService 
         FruitLabelTemplateDO copy = new FruitLabelTemplateDO();
         copy.setTemplateName(templateName);
         copy.setTemplateCode(templateCode);
+        copy.setBizType(source.getBizType());
         copy.setSizeWidth(source.getSizeWidth());
         copy.setSizeHeight(source.getSizeHeight());
         copy.setPrinterType(source.getPrinterType());
@@ -195,6 +244,12 @@ public class FruitLabelTemplateServiceImpl implements FruitLabelTemplateService 
         return getVersionSnapshot(templateId, null).getTemplateJson();
     }
 
+    /** 按 LABEL_TEMPLATE 编码规则生成唯一编码，自动跳过含已删除记录占用的冲突号 */
+    private String generateTemplateCode(Long excludeId) {
+        return codeRuleService.createCodeUnique(CodeRuleBizTypeEnum.LABEL_TEMPLATE.getBizType(),
+                code -> validateCodeUnique(code, excludeId));
+    }
+
     private void validateCodeUnique(String code, Long excludeId) {
         FruitLabelTemplateDO exists = templateMapper.selectByCodeIncludeDeleted(code);
         if (exists != null && !Objects.equals(exists.getId(), excludeId)) {
@@ -208,6 +263,12 @@ public class FruitLabelTemplateServiceImpl implements FruitLabelTemplateService 
         }
         if (!STATUS_ENABLED.equals(status) && !STATUS_DISABLED.equals(status)) {
             throw exception(LABEL_TEMPLATE_STATUS_INVALID);
+        }
+    }
+
+    private void validateBizType(String bizType) {
+        if (!LabelTemplateJsonValidator.isValidBizType(bizType)) {
+            throw exception(LABEL_TEMPLATE_BIZ_TYPE_INVALID, bizType);
         }
     }
 

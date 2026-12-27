@@ -106,7 +106,7 @@ public class EmployeeController {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<EmployeeDO> list = employeeService.getEmployeePage(pageReqVO).getList();
         // 导出 Excel
-        ExcelUtils.write(response, "员工档案（不登录）.xls", "数据", EmployeeRespVO.class,
+        ExcelUtils.write(response, "员工档案（不登录）.xlsx", "数据", EmployeeRespVO.class,
                         BeanUtils.toBean(list, EmployeeRespVO.class));
     }
 

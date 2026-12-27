@@ -53,6 +53,15 @@ public class SalesDeliveryRespVO {
     @Schema(description = "反确认原因")
     private String cancelReason;
 
+    @Schema(description = "司机姓名")
+    private String driverName;
+
+    @Schema(description = "司机电话")
+    private String driverPhone;
+
+    @Schema(description = "车牌号")
+    private String vehicleNo;
+
     @Schema(description = "备注", example = "随便")
     private String remark;
 

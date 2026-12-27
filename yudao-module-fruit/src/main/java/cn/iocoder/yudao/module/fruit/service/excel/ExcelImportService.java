@@ -75,6 +75,10 @@ public class ExcelImportService {
     private static final String HEADER_NAME = "名称";
     private static final String HEADER_NAME_EMPLOYEE = "姓名";
     private static final String HEADER_STATUS = "状态";
+    /** 模板/列表导出使用的带说明状态表头，解析时归一为「状态」以兼容旧模板 */
+    private static final String HEADER_STATUS_LABEL = "状态（0开启 1停用）";
+    private static final String STATUS_ENABLED = "开启";
+    private static final String STATUS_DISABLED = "停用";
     private static final String HEADER_REMARK = "备注";
     /** 中国大陆手机号格式：11 位，1[3-9] 开头 */
     private static final Pattern MOBILE_PATTERN = Pattern.compile("^1[3-9]\\d{9}$");
@@ -162,14 +166,17 @@ public class ExcelImportService {
             }
             DataFormatter formatter = new DataFormatter();
 
-            // 校验表头：所有期望表头必须存在
-            Set<String> expected = new LinkedHashSet<>(Arrays.asList(type.getHeaders()));
+            // 校验表头：所有期望表头必须存在（状态列兼容带说明表头与旧「状态」表头）
+            Set<String> expected = new LinkedHashSet<>();
+            for (String header : type.getHeaders()) {
+                expected.add(normalizeHeader(header));
+            }
             Map<Integer, String> headerIndexMap = new HashMap<>();
             for (int i = 0; i < headerRow.getLastCellNum(); i++) {
                 Cell cell = headerRow.getCell(i);
                 String value = cell == null ? "" : formatter.formatCellValue(cell).trim();
                 if (!value.isEmpty()) {
-                    headerIndexMap.put(i, value);
+                    headerIndexMap.put(i, normalizeHeader(value));
                 }
             }
             if (!headerIndexMap.values().containsAll(expected)) {
@@ -202,6 +209,11 @@ public class ExcelImportService {
         } catch (IOException e) {
             throw exception(EXCEL_IMPORT_FILE_INVALID);
         }
+    }
+
+    /** 将带说明的状态表头归一为「状态」，兼容旧模板与列表导出文件 */
+    private String normalizeHeader(String header) {
+        return HEADER_STATUS_LABEL.equals(header) ? HEADER_STATUS : header;
     }
 
     // ==================== 校验 ====================
@@ -354,11 +366,12 @@ public class ExcelImportService {
     }
 
     private void validateStatus(ExcelImportRowData row, List<ExcelImportErrorVO> errors) {
-        String value = row.get(HEADER_STATUS);
-        if (StrUtil.isBlank(value)) {
+        String value = StrUtil.trim(row.get(HEADER_STATUS));
+        if (value.isEmpty()) {
             return;
         }
-        if (!"0".equals(value) && !"1".equals(value)) {
+        if (!"0".equals(value) && !"1".equals(value)
+                && !STATUS_ENABLED.equals(value) && !STATUS_DISABLED.equals(value)) {
             errors.add(new ExcelImportErrorVO(row.rowNum, HEADER_STATUS, "状态只能为 0（开启）或 1（停用）"));
         }
     }
@@ -725,7 +738,14 @@ public class ExcelImportService {
         if (StrUtil.isBlank(value)) {
             return 0;
         }
-        return Integer.parseInt(value.trim());
+        String trimmed = value.trim();
+        if (STATUS_ENABLED.equals(trimmed)) {
+            return 0;
+        }
+        if (STATUS_DISABLED.equals(trimmed)) {
+            return 1;
+        }
+        return Integer.parseInt(trimmed);
     }
 
     private Integer parseInt(String value, Integer defaultValue) {

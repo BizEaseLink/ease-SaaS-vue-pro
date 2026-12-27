@@ -29,6 +29,7 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -210,6 +211,50 @@ public class ExcelImportServiceTest {
     }
 
     @Test
+    void testGenerateTemplate_statusHeaderAndSample_consistentWithExport() throws IOException {
+        ExcelTemplateService templateService = new ExcelTemplateService();
+        for (ExcelImportTypeEnum type : new ExcelImportTypeEnum[]{
+                ExcelImportTypeEnum.SUPPLIER, ExcelImportTypeEnum.CUSTOMER, ExcelImportTypeEnum.EMPLOYEE,
+                ExcelImportTypeEnum.PRODUCT, ExcelImportTypeEnum.WAREHOUSE, ExcelImportTypeEnum.WAREHOUSE_LOCATION}) {
+            try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(templateService.generateTemplate(type)))) {
+                String[] headers = type.getHeaders();
+                String[] sample = type.getSample();
+                int statusIndex = -1;
+                for (int i = 0; i < headers.length; i++) {
+                    if ("状态（0开启 1停用）".equals(headers[i])) {
+                        statusIndex = i;
+                    }
+                }
+                assertTrue(statusIndex >= 0, type.getType());
+                assertEquals("0", sample[statusIndex], type.getType());
+                Row instruction = wb.getSheet("填写说明").getRow(statusIndex + 1);
+                assertTrue(instruction.getCell(1).getStringCellValue().contains("0（开启）或 1（停用）"),
+                        type.getType());
+            }
+        }
+    }
+
+    @Test
+    void testImportSupplier_legacyHeaderAndChineseStatus() throws IOException {
+        String[] headers = {"编码", "名称", "联系人", "联系电话", "状态", "备注"};
+        String[][] rows = {
+                {"S001", "甲公司", "张三", "13800000000", "开启", ""},
+                {"S002", "乙公司", "李四", "13900000000", "停用", ""}
+        };
+        byte[] xlsx = buildXlsx(headers, rows);
+        ExcelImportRespVO resp = excelImportService.importExcel(
+                ExcelImportTypeEnum.SUPPLIER, new ByteArrayInputStream(xlsx));
+
+        assertEquals(2, resp.getTotal());
+        assertEquals(2, resp.getSuccessCount());
+        assertEquals(0, resp.getFailCount());
+        ArgumentCaptor<SupplierDO> captor = ArgumentCaptor.forClass(SupplierDO.class);
+        verify(supplierMapper, times(2)).insert(captor.capture());
+        assertEquals(0, captor.getAllValues().get(0).getStatus());
+        assertEquals(1, captor.getAllValues().get(1).getStatus());
+    }
+
+    @Test
     void testImportProductionRecord_success() throws IOException {
         when(productionRecordService.createRecord(any(ProductionRecordSaveReqVO.class))).thenReturn(1L);
         String[][] rows = {{"", "1", "2", "3", "2026-12-26", "100.5", "80", ""}};
@@ -269,10 +314,14 @@ public class ExcelImportServiceTest {
 
     /** 按枚举表头 + 给定数据行构造 xlsx（数据物理行号从 2 起） */
     private byte[] buildXlsx(ExcelImportTypeEnum type, String[][] rows) throws IOException {
+        return buildXlsx(type.getHeaders(), rows);
+    }
+
+    /** 按指定表头 + 给定数据行构造 xlsx（数据物理行号从 2 起） */
+    private byte[] buildXlsx(String[] headers, String[][] rows) throws IOException {
         try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = wb.createSheet("导入模板");
             Row header = sheet.createRow(0);
-            String[] headers = type.getHeaders();
             for (int i = 0; i < headers.length; i++) {
                 header.createCell(i).setCellValue(headers[i]);
             }

@@ -106,7 +106,7 @@ public class CustomerController {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<CustomerDO> list = customerService.getCustomerPage(pageReqVO).getList();
         // 导出 Excel
-        ExcelUtils.write(response, "客户.xls", "数据", CustomerRespVO.class,
+        ExcelUtils.write(response, "客户.xlsx", "数据", CustomerRespVO.class,
                         BeanUtils.toBean(list, CustomerRespVO.class));
     }
 

@@ -25,6 +25,8 @@ public class FruitLabelTemplateDO extends BaseDO {
     private Long id;
     private String templateName;
     private String templateCode;
+    /** 绑定单据类型（RAW_RECEIPT / PRODUCTION_RECORD / ...，空表示通用模板） */
+    private String bizType;
     private BigDecimal sizeWidth;
     private BigDecimal sizeHeight;
     private String printerType;

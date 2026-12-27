@@ -281,4 +281,14 @@ public interface ErrorCodeConstants {
     ErrorCode WORD_REPORT_TEMPLATE_INVALID = new ErrorCode(1_100_000_188, "Word 检验报告模板非法或不可读：{}");
     ErrorCode WORD_REPORT_GENERATE_FAILED = new ErrorCode(1_100_000_189, "Word 检验报告生成失败：{}");
 
+    // ========== 标签模板单据类型绑定 ==========
+    ErrorCode LABEL_TEMPLATE_BIZ_TYPE_INVALID = new ErrorCode(1_100_000_190, "标签模板单据类型非法：{}");
+    ErrorCode PRINT_JOB_TEMPLATE_BIZ_TYPE_MISMATCH = new ErrorCode(1_100_000_191, "标签模板绑定单据类型与打印单据类型不一致（模板：{}，打印：{}）");
+    ErrorCode PRINT_JOB_NOT_EDITABLE = new ErrorCode(1_100_000_192, "仅待打印任务可编辑或删除，已打印任务不可修改");
+    ErrorCode PRINT_JOB_ITEMS_EMPTY = new ErrorCode(1_100_000_193, "待打印任务列表不能为空");
+
+    // ========== Word 单据报告（对账表 / 出货单 / 检验报告 / 报价单） ==========
+    ErrorCode WORD_REPORT_PARAM_INVALID = new ErrorCode(1_100_000_194, "Word 单据报告参数错误：{}");
+    ErrorCode WORD_REPORT_TEMPLATE_UPLOAD_INVALID = new ErrorCode(1_100_000_195, "上传的 Word 模板非法或不可读：{}");
+
 }

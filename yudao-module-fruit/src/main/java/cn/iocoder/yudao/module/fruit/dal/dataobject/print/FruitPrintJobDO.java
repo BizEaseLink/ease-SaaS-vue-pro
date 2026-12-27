@@ -25,11 +25,16 @@ public class FruitPrintJobDO extends BaseDO {
     private Long id;
     private String bizType;
     private Long bizId;
+    private String labelTitle;
     private Long templateId;
     private Integer templateVersion;
     private Integer printCount;
+    private String dataJson;
     private String status;
     private String adapterType;
+    private String printDpi;
+    private String printCommand;
+    private String deviceName;
     private LocalDateTime printTime;
     private String operator;
 

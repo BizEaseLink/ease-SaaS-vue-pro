@@ -106,7 +106,7 @@ public class ProcessTypeController {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<ProcessTypeDO> list = processTypeService.getProcessTypePage(pageReqVO).getList();
         // 导出 Excel
-        ExcelUtils.write(response, "工序字典.xls", "数据", ProcessTypeRespVO.class,
+        ExcelUtils.write(response, "工序字典.xlsx", "数据", ProcessTypeRespVO.class,
                         BeanUtils.toBean(list, ProcessTypeRespVO.class));
     }
 

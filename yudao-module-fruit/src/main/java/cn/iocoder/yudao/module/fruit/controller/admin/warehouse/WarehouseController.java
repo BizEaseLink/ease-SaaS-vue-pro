@@ -107,7 +107,7 @@ public class WarehouseController {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<WarehouseDO> list = warehouseService.getWarehousePage(pageReqVO).getList();
         // 导出 Excel
-        ExcelUtils.write(response, "仓库.xls", "数据", WarehouseRespVO.class,
+        ExcelUtils.write(response, "仓库.xlsx", "数据", WarehouseRespVO.class,
                         BeanUtils.toBean(list, WarehouseRespVO.class));
     }
 

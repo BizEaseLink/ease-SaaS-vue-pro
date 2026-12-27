@@ -43,6 +43,12 @@ public class SalesDeliveryDO extends TenantBaseDO {
     private LocalDateTime confirmTime;
     /** 反确认原因 */
     private String cancelReason;
+    /** 司机姓名 */
+    private String driverName;
+    /** 司机电话 */
+    private String driverPhone;
+    /** 车牌号 */
+    private String vehicleNo;
     /** 备注 */
     private String remark;
 

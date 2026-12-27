@@ -19,6 +19,8 @@ public class FruitLabelTemplateRespVO {
     private String templateName;
     @Schema(description = "模板编码")
     private String templateCode;
+    @Schema(description = "绑定单据类型（空表示通用模板）")
+    private String bizType;
     @Schema(description = "标签宽(mm)")
     private BigDecimal sizeWidth;
     @Schema(description = "标签高(mm)")

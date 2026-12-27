@@ -22,10 +22,13 @@ public class FruitLabelTemplateSaveReqVO {
     @Size(max = 128, message = "模板名称长度不能超过 128")
     private String templateName;
 
-    @Schema(description = "模板编码（唯一，D13）", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotBlank(message = "模板编码不能为空")
+    @Schema(description = "模板编码（唯一，D13；创建时可空，空则按 LABEL_TEMPLATE 编码规则自动生成）", example = "LT20260001")
     @Size(max = 64, message = "模板编码长度不能超过 64")
     private String templateCode;
+
+    @Schema(description = "绑定单据类型（RAW_RECEIPT / PRODUCTION_RECORD / PRODUCT_INBOUND / PRODUCT_OUTBOUND / SALES_DELIVERY / SALES_ORDER，空表示通用）")
+    @Size(max = 32, message = "单据类型长度不能超过 32")
+    private String bizType;
 
     @Schema(description = "标签宽(mm)，默认 80")
     private String sizeWidth;

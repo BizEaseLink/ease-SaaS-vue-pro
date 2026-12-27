@@ -19,6 +19,9 @@ public interface FruitPrintJobMapper extends BaseMapperX<FruitPrintJobDO> {
                 .eqIfPresent(FruitPrintJobDO::getBizId, reqVO.getBizId())
                 .eqIfPresent(FruitPrintJobDO::getTemplateId, reqVO.getTemplateId())
                 .eqIfPresent(FruitPrintJobDO::getStatus, reqVO.getStatus())
+                .likeIfPresent(FruitPrintJobDO::getOperator, reqVO.getOperator())
+                .betweenIfPresent(FruitPrintJobDO::getCreateTime, reqVO.getCreateTimeStart(), reqVO.getCreateTimeEnd())
+                .betweenIfPresent(FruitPrintJobDO::getPrintTime, reqVO.getPrintTimeStart(), reqVO.getPrintTimeEnd())
                 .orderByDesc(FruitPrintJobDO::getId));
     }
 

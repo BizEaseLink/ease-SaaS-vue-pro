@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.fruit.service.label;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.module.fruit.controller.admin.label.vo.FruitLabelTemplateMetaUpdateReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.label.vo.FruitLabelTemplatePageReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.label.vo.FruitLabelTemplateRespVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.label.vo.FruitLabelTemplateSaveReqVO;
@@ -17,6 +18,9 @@ public interface FruitLabelTemplateService {
     Long createLabelTemplate(FruitLabelTemplateSaveReqVO createReqVO);
 
     void updateLabelTemplate(FruitLabelTemplateSaveReqVO updateReqVO);
+
+    /** 一级列表内联编辑基础信息，不生成新版本 */
+    void updateLabelTemplateMeta(FruitLabelTemplateMetaUpdateReqVO updateReqVO);
 
     Long copyLabelTemplate(Long sourceId, String templateName, String templateCode);
 

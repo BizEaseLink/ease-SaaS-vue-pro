@@ -106,7 +106,7 @@ public class SupplierController {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<SupplierDO> list = supplierService.getSupplierPage(pageReqVO).getList();
         // 导出 Excel
-        ExcelUtils.write(response, "供应商.xls", "数据", SupplierRespVO.class,
+        ExcelUtils.write(response, "供应商.xlsx", "数据", SupplierRespVO.class,
                         BeanUtils.toBean(list, SupplierRespVO.class));
     }
 

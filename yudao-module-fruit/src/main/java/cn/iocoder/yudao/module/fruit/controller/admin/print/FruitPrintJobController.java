@@ -56,6 +56,35 @@ public class FruitPrintJobController {
         return success(printJobService.batchCreatePrintJobs(batchReqVO));
     }
 
+    @PostMapping("/job/draft-create")
+    @Operation(summary = "创建待打印任务（进入当前任务列表，暂不冻结快照）")
+    @PreAuthorize("@ss.hasPermission('fruit:label-print:print')")
+    public CommonResult<List<FruitPrintJobRespVO>> draftCreateJob(@Valid @RequestBody FruitPrintJobDraftBatchCreateReqVO batchReqVO) {
+        return success(printJobService.createDraftPrintJobs(batchReqVO));
+    }
+
+    @PutMapping("/job/update")
+    @Operation(summary = "修改待打印任务（份数 / 表单与页面数据）")
+    @PreAuthorize("@ss.hasPermission('fruit:label-print:print')")
+    public CommonResult<FruitPrintJobRespVO> updateJob(@Valid @RequestBody FruitPrintJobUpdateReqVO updateReqVO) {
+        return success(printJobService.updatePrintJob(updateReqVO));
+    }
+
+    @PostMapping("/job/execute")
+    @Operation(summary = "执行待打印任务（冻结快照并打印）")
+    @PreAuthorize("@ss.hasPermission('fruit:label-print:print')")
+    public CommonResult<FruitPrintJobRespVO> executeJob(@Valid @RequestBody FruitPrintJobExecuteReqVO executeReqVO) {
+        return success(printJobService.executePrintJob(executeReqVO));
+    }
+
+    @DeleteMapping("/job/delete")
+    @Operation(summary = "删除待打印任务")
+    @PreAuthorize("@ss.hasPermission('fruit:label-print:print')")
+    public CommonResult<Boolean> deleteJob(@RequestParam("id") Long id) {
+        printJobService.deletePrintJob(id);
+        return success(true);
+    }
+
     @GetMapping("/record/page")
     @Operation(summary = "获得打印记录快照分页")
     @PreAuthorize("@ss.hasPermission('fruit:print-record:query')")
