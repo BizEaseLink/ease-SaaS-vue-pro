@@ -15,6 +15,7 @@ import java.util.*;
 
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.framework.security.core.service.SecurityFrameworkService;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardDrillItemVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardDrillReqVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardRankItemVO;
@@ -83,6 +84,9 @@ public class DashboardServiceImpl implements DashboardService {
     private static final int DEFAULT_DRILL_LIMIT = 50;
     /** 状态常量 */
     private static final String STATUS_CONFIRMED = "CONFIRMED";
+
+    @Resource
+    private SecurityFrameworkService securityFrameworkService;
 
     @Resource
     private SalesDeliveryMapper deliveryMapper;
@@ -175,7 +179,36 @@ public class DashboardServiceImpl implements DashboardService {
         List<PendingBatchItemVO> pending = vo.getGrossMargin().getPendingBatches();
         vo.setPendingBatchCount(pending == null ? 0 : pending.size());
         vo.setPendingReasons(buildPendingReasons(pending));
+        if (!hasAmountPermission()) {
+            stripAmountFields(vo);
+        }
         return vo;
+    }
+
+    private static final String AMOUNT_PERMISSION = "fruit:cost:query-amount";
+
+    private boolean hasAmountPermission() {
+        return securityFrameworkService.hasPermission(AMOUNT_PERMISSION);
+    }
+
+    /** INV-17：无金额权限时剥离总览中的金额字段，仅保留重量、库存与待核算批次信息 */
+    private void stripAmountFields(OverviewRespVO vo) {
+        vo.setGrossMargin(null);
+        stripMetricAmounts(vo.getDay());
+        stripMetricAmounts(vo.getMonth());
+    }
+
+    private void stripMetricAmounts(OverviewMetricsVO m) {
+        if (m == null) {
+            return;
+        }
+        m.setPurchaseAmount(null);
+        m.setSalesAmount(null);
+        m.setReceivedAmount(null);
+        m.setPendingReceiveAmount(null);
+        m.setClaimAmount(null);
+        m.setDiscountAmount(null);
+        m.setLaborAmount(null);
     }
 
     /** 构建日/月维度指标（D36） */
@@ -313,6 +346,9 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public List<DashboardDrillItemVO> drill(DashboardDrillReqVO reqVO) {
+        if (!hasAmountPermission()) {
+            return java.util.Collections.emptyList();
+        }
         int limit = reqVO.getLimit() == null || reqVO.getLimit() <= 0 ? DEFAULT_DRILL_LIMIT : reqVO.getLimit();
         String metric = reqVO.getMetric() == null ? "" : reqVO.getMetric().toUpperCase();
         switch (metric) {
@@ -455,6 +491,9 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public DashboardTrendRespVO getTrend(DashboardTrendReqVO reqVO) {
+        if (!hasAmountPermission()) {
+            return new DashboardTrendRespVO();
+        }
         String metric = reqVO.getMetric() == null ? "" : reqVO.getMetric().toUpperCase();
         String dimension = reqVO.getDimension() == null ? "month" : reqVO.getDimension().toLowerCase();
         if (!"day".equals(dimension) && !"month".equals(dimension)) {
@@ -548,6 +587,9 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public DashboardRankRespVO getRank(DashboardRankReqVO reqVO) {
+        if (!hasAmountPermission()) {
+            return new DashboardRankRespVO();
+        }
         String type = reqVO.getType() == null ? "" : reqVO.getType().toUpperCase();
         String dimension = reqVO.getDimension() == null ? "month" : reqVO.getDimension().toLowerCase();
         if (!"CUSTOMER".equals(type) && !"PRODUCT".equals(type) && !"SUPPLIER".equals(type)) {

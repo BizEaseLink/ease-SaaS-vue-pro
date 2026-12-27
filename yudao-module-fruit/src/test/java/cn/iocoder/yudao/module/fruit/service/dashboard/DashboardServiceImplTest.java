@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.fruit.service.dashboard;
 
+import cn.iocoder.yudao.framework.security.core.service.SecurityFrameworkService;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardDrillItemVO;
 import cn.iocoder.yudao.module.fruit.controller.admin.dashboard.vo.DashboardDrillReqVO;
@@ -35,6 +36,7 @@ import cn.iocoder.yudao.module.fruit.dal.mysql.sales.SalesDeliveryMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.sales.SalesDiscountMapper;
 import cn.iocoder.yudao.module.fruit.dal.mysql.supplier.SupplierMapper;
 import cn.iocoder.yudao.module.fruit.service.product.ProductService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
@@ -54,6 +56,7 @@ import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServic
 import static cn.iocoder.yudao.module.fruit.enums.ErrorCodeConstants.DASHBOARD_QUERY_PARAM_INVALID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 /**
@@ -66,6 +69,14 @@ import static org.mockito.Mockito.when;
  */
 @Import(DashboardServiceImpl.class)
 public class DashboardServiceImplTest extends BaseDbUnitTest {
+
+    @MockBean
+    private SecurityFrameworkService securityFrameworkService;
+
+    @BeforeEach
+    void setUpAmountPermission() {
+        when(securityFrameworkService.hasPermission(anyString())).thenReturn(true);
+    }
 
     @Resource
     private DashboardServiceImpl dashboardService;
@@ -408,4 +419,21 @@ public class DashboardServiceImplTest extends BaseDbUnitTest {
         m.put(k2, v2);
         return m;
     }
+
+    @Test
+    void testOverviewWithoutAmountPermission() {
+        when(securityFrameworkService.hasPermission(anyString())).thenReturn(false);
+        OverviewRespVO vo = dashboardService.getOverview();
+        assertNull(vo.getGrossMargin());
+        assertNotNull(vo.getDay());
+        assertNotNull(vo.getMonth());
+        assertNull(vo.getDay().getSalesAmount());
+        assertNull(vo.getMonth().getPurchaseAmount());
+        assertNull(vo.getMonth().getReceivedAmount());
+        assertNotNull(vo.getDay().getPurchaseWeight());
+        assertNotNull(vo.getDay().getProductionInputWeight());
+        assertTrue(dashboardService.getTrend(new DashboardTrendReqVO().setMetric("PURCHASE").setDimension("month")).getList().isEmpty());
+        assertTrue(dashboardService.getRank(new DashboardRankReqVO().setType("CUSTOMER").setDimension("month")).getList().isEmpty());
+    }
+
 }
