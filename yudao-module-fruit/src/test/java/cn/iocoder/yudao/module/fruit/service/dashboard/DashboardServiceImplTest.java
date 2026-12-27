@@ -75,7 +75,12 @@ public class DashboardServiceImplTest extends BaseDbUnitTest {
 
     @BeforeEach
     void setUpAmountPermission() {
-        when(securityFrameworkService.hasPermission(anyString())).thenReturn(true);
+        for (String p : Arrays.asList(
+                "fruit:accounts-receivable:query-amount", "fruit:cost:query-amount",
+                "fruit:payroll:query-amount", "fruit:production-labor-detail:query-amount",
+                "fruit:raw-receipt:query-amount", "fruit:sales-delivery:query-amount")) {
+            when(securityFrameworkService.hasPermission(p)).thenReturn(true);
+        }
     }
 
     @Resource
@@ -434,6 +439,22 @@ public class DashboardServiceImplTest extends BaseDbUnitTest {
         assertNotNull(vo.getDay().getProductionInputWeight());
         assertTrue(dashboardService.getTrend(new DashboardTrendReqVO().setMetric("PURCHASE").setDimension("month")).getList().isEmpty());
         assertTrue(dashboardService.getRank(new DashboardRankReqVO().setType("CUSTOMER").setDimension("month")).getList().isEmpty());
+    }
+
+
+    @Test
+    void testOverviewSalesAmountPermissionOnly() {
+        when(securityFrameworkService.hasPermission(anyString())).thenReturn(false);
+        when(securityFrameworkService.hasPermission("fruit:sales-delivery:query-amount")).thenReturn(true);
+        when(securityFrameworkService.hasPermission("fruit:accounts-receivable:query-amount")).thenReturn(true);
+        OverviewRespVO vo = dashboardService.getOverview();
+        assertNull(vo.getGrossMargin());
+        assertNotNull(vo.getDay().getSalesAmount());
+        assertNotNull(vo.getDay().getReceivedAmount());
+        assertNull(vo.getDay().getPurchaseAmount());
+        assertNull(vo.getDay().getLaborAmount());
+        assertTrue(dashboardService.getTrend(new DashboardTrendReqVO().setMetric("PURCHASE").setDimension("month")).getList().isEmpty());
+        assertFalse(dashboardService.getTrend(new DashboardTrendReqVO().setMetric("RECEIPT").setDimension("month")).getList().isEmpty());
     }
 
 }

@@ -22,6 +22,12 @@ public interface AdminUserMapper extends BaseMapperX<AdminUserDO> {
         return selectOne(AdminUserDO::getUsername, username);
     }
 
+    /** 支持用户名或手机号登录：用户名优先，未命中再按手机号查询（受租户隔离） */
+    default AdminUserDO selectByUsernameOrMobile(String account) {
+        AdminUserDO user = selectByUsername(account);
+        return user != null ? user : selectOne(AdminUserDO::getMobile, account);
+    }
+
     default AdminUserDO selectByEmail(String email) {
         return selectOne(AdminUserDO::getEmail, email);
     }

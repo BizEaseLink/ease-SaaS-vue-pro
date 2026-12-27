@@ -179,21 +179,37 @@ public class DashboardServiceImpl implements DashboardService {
         List<PendingBatchItemVO> pending = vo.getGrossMargin().getPendingBatches();
         vo.setPendingBatchCount(pending == null ? 0 : pending.size());
         vo.setPendingReasons(buildPendingReasons(pending));
-        if (!hasAmountPermission()) {
-            stripAmountFields(vo);
-        }
+        stripAmountFields(vo);
         return vo;
     }
 
-    private static final String AMOUNT_PERMISSION = "fruit:cost:query-amount";
+    private static final String[] AMOUNT_PERMISSIONS = {
+            "fruit:accounts-receivable:query-amount",
+            "fruit:cost:query-amount",
+            "fruit:payroll:query-amount",
+            "fruit:production-labor-detail:query-amount",
+            "fruit:raw-receipt:query-amount",
+            "fruit:sales-delivery:query-amount"
+    };
 
-    private boolean hasAmountPermission() {
-        return securityFrameworkService.hasPermission(AMOUNT_PERMISSION);
+    private boolean hasPerm(String permission) {
+        return securityFrameworkService.hasPermission(permission);
     }
 
-    /** INV-17：无金额权限时剥离总览中的金额字段，仅保留重量、库存与待核算批次信息 */
+    private boolean hasAnyAmountPermission() {
+        for (String permission : AMOUNT_PERMISSIONS) {
+            if (hasPerm(permission)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** INV-17：按具体金额权限逐项剥离总览金额字段，仅保留对应角色可见的金额与重量/库存数据 */
     private void stripAmountFields(OverviewRespVO vo) {
-        vo.setGrossMargin(null);
+        if (!hasPerm("fruit:cost:query-amount")) {
+            vo.setGrossMargin(null);
+        }
         stripMetricAmounts(vo.getDay());
         stripMetricAmounts(vo.getMonth());
     }
@@ -202,13 +218,29 @@ public class DashboardServiceImpl implements DashboardService {
         if (m == null) {
             return;
         }
-        m.setPurchaseAmount(null);
-        m.setSalesAmount(null);
-        m.setReceivedAmount(null);
-        m.setPendingReceiveAmount(null);
-        m.setClaimAmount(null);
-        m.setDiscountAmount(null);
-        m.setLaborAmount(null);
+        if (!hasPerm("fruit:raw-receipt:query-amount")) {
+            m.setPurchaseAmount(null);
+        }
+        if (!hasPerm("fruit:payroll:query-amount")) {
+            m.setLaborAmount(null);
+        }
+        if (!hasPerm("fruit:sales-delivery:query-amount") && !hasPerm("fruit:accounts-receivable:query-amount")) {
+            m.setSalesAmount(null);
+            m.setReceivedAmount(null);
+            m.setPendingReceiveAmount(null);
+            m.setClaimAmount(null);
+            m.setDiscountAmount(null);
+        }
+    }
+
+    private boolean canViewTrend(String metric) {
+        if ("PURCHASE".equals(metric)) {
+            return hasPerm("fruit:raw-receipt:query-amount");
+        }
+        if ("RECEIPT".equals(metric)) {
+            return hasPerm("fruit:sales-delivery:query-amount") || hasPerm("fruit:accounts-receivable:query-amount");
+        }
+        return hasAnyAmountPermission();
     }
 
     /** 构建日/月维度指标（D36） */
@@ -346,7 +378,7 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public List<DashboardDrillItemVO> drill(DashboardDrillReqVO reqVO) {
-        if (!hasAmountPermission()) {
+        if (!hasAnyAmountPermission()) {
             return java.util.Collections.emptyList();
         }
         int limit = reqVO.getLimit() == null || reqVO.getLimit() <= 0 ? DEFAULT_DRILL_LIMIT : reqVO.getLimit();
@@ -491,13 +523,13 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public DashboardTrendRespVO getTrend(DashboardTrendReqVO reqVO) {
-        if (!hasAmountPermission()) {
-            return new DashboardTrendRespVO();
-        }
         String metric = reqVO.getMetric() == null ? "" : reqVO.getMetric().toUpperCase();
         String dimension = reqVO.getDimension() == null ? "month" : reqVO.getDimension().toLowerCase();
         if (!"day".equals(dimension) && !"month".equals(dimension)) {
             throw exception(DASHBOARD_QUERY_PARAM_INVALID);
+        }
+        if (!canViewTrend(metric)) {
+            return new DashboardTrendRespVO();
         }
         LocalDate today = LocalDate.now();
 
@@ -587,7 +619,7 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public DashboardRankRespVO getRank(DashboardRankReqVO reqVO) {
-        if (!hasAmountPermission()) {
+        if (!hasAnyAmountPermission()) {
             return new DashboardRankRespVO();
         }
         String type = reqVO.getType() == null ? "" : reqVO.getType().toUpperCase();

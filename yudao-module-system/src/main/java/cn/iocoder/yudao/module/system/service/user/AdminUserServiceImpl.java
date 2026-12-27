@@ -356,7 +356,7 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     @Override
     public AdminUserDO getUserByUsername(String username) {
-        return userMapper.selectByUsername(username);
+        return userMapper.selectByUsernameOrMobile(username);
     }
 
     @Override
