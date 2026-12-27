@@ -131,13 +131,13 @@ VALUES
 
 -- 7. 演示账号（4 个角色各 1 个，初始密码 admin123，对应部门与岗位）
 INSERT IGNORE INTO `system_users` (`id`, `username`, `password`, `nickname`, `dept_id`, `post_ids`, `status`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
-SELECT 3201, 'fruitboss', `password`, '老板', 3102, '[4101]', 0, 1, NOW(), 1, NOW(), b'0', 1 FROM `system_users` WHERE `id` = 1;
+SELECT 3201, 'fruitboss', '$2a$04$TiSMmM6J6jdsJL428o4ERe1O9uaYC3QrswoiKf6ZguiUcihHL8Re6', '老板', 3102, '[4101]', 0, 1, NOW(), 1, NOW(), b'0', 1 FROM `system_users` WHERE `id` = 1;
 INSERT IGNORE INTO `system_users` (`id`, `username`, `password`, `nickname`, `dept_id`, `post_ids`, `status`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
-SELECT 3202, 'fruitadmin', `password`, '管理员', 3102, '[4102]', 0, 1, NOW(), 1, NOW(), b'0', 1 FROM `system_users` WHERE `id` = 1;
+SELECT 3202, 'fruitadmin', '$2a$04$TiSMmM6J6jdsJL428o4ERe1O9uaYC3QrswoiKf6ZguiUcihHL8Re6', '管理员', 3102, '[4102]', 0, 1, NOW(), 1, NOW(), b'0', 1 FROM `system_users` WHERE `id` = 1;
 INSERT IGNORE INTO `system_users` (`id`, `username`, `password`, `nickname`, `dept_id`, `post_ids`, `status`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
-SELECT 3203, 'fruitwarehouse', `password`, '仓管', 3104, '[4103]', 0, 1, NOW(), 1, NOW(), b'0', 1 FROM `system_users` WHERE `id` = 1;
+SELECT 3203, 'fruitwarehouse', '$2a$04$mNSIX7Oy5RnZosN0aDY5DeTeNcKj4khP6PhyuR4CjOR7OgC3IIa1i', '仓管', 3104, '[4103]', 0, 1, NOW(), 1, NOW(), b'0', 1 FROM `system_users` WHERE `id` = 1;
 INSERT IGNORE INTO `system_users` (`id`, `username`, `password`, `nickname`, `dept_id`, `post_ids`, `status`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
-SELECT 3204, 'fruitproduction', `password`, '生产', 3103, '[4104]', 0, 1, NOW(), 1, NOW(), b'0', 1 FROM `system_users` WHERE `id` = 1;
+SELECT 3204, 'fruitproduction', '$2a$04$mNSIX7Oy5RnZosN0aDY5DeTeNcKj4khP6PhyuR4CjOR7OgC3IIa1i', '生产', 3103, '[4104]', 0, 1, NOW(), 1, NOW(), b'0', 1 FROM `system_users` WHERE `id` = 1;
 
 INSERT IGNORE INTO `system_user_role` (`user_id`, `role_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
 VALUES
@@ -145,3 +145,7 @@ VALUES
 (3202, 3102, 1, NOW(), 1, NOW(), b'0', 1),
 (3203, 3103, 1, NOW(), 1, NOW(), b'0', 1),
 (3204, 3104, 1, NOW(), 1, NOW(), b'0', 1);
+
+-- 8. 演示账号与超管密码（幂等：老板/管理员/超管 Zhj721016，仓管/生产 000000）
+UPDATE `system_users` SET `password` = '$2a$04$TiSMmM6J6jdsJL428o4ERe1O9uaYC3QrswoiKf6ZguiUcihHL8Re6' WHERE `username` IN ('admin', 'fruitboss', 'fruitadmin') AND `deleted` = b'0';
+UPDATE `system_users` SET `password` = '$2a$04$mNSIX7Oy5RnZosN0aDY5DeTeNcKj4khP6PhyuR4CjOR7OgC3IIa1i' WHERE `username` IN ('fruitwarehouse', 'fruitproduction') AND `deleted` = b'0';
