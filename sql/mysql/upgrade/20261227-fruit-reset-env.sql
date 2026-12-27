@@ -1,0 +1,147 @@
+-- ============================================================
+-- 水果加工「清空环境 + 初始化」脚本（幂等，可重复执行）
+-- 保留配置项：fruit_code_rule（编码规则，仅重置流水）、system_* 全部系统配置
+-- 清空范围：除编码规则外的全部 fruit_* 业务数据表（含基础资料/单据/库存/成本/打印/Word记录）
+-- 初始化：老板 / 管理员 / 仓管 / 生产 4 个角色 + 部门岗位 + 演示账号
+-- ============================================================
+
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- 1. 清空业务数据（TRUNCATE 重置自增 id，保证干净环境）
+-- 由生成脚本展开的具体 TRUNCATE 语句见下方
+TRUNCATE TABLE `fruit_accounts_receivable`;
+TRUNCATE TABLE `fruit_backup_record`;
+TRUNCATE TABLE `fruit_batch_cost_record`;
+TRUNCATE TABLE `fruit_claim`;
+TRUNCATE TABLE `fruit_claim_payment`;
+TRUNCATE TABLE `fruit_customer`;
+TRUNCATE TABLE `fruit_customer_receipt`;
+TRUNCATE TABLE `fruit_employee`;
+TRUNCATE TABLE `fruit_inventory_balance`;
+TRUNCATE TABLE `fruit_inventory_check`;
+TRUNCATE TABLE `fruit_inventory_check_item`;
+TRUNCATE TABLE `fruit_inventory_transaction`;
+TRUNCATE TABLE `fruit_inventory_transfer`;
+TRUNCATE TABLE `fruit_inventory_transfer_item`;
+TRUNCATE TABLE `fruit_label_template`;
+TRUNCATE TABLE `fruit_label_template_version`;
+TRUNCATE TABLE `fruit_payroll`;
+TRUNCATE TABLE `fruit_payroll_adjustment`;
+TRUNCATE TABLE `fruit_payroll_adjustment_item`;
+TRUNCATE TABLE `fruit_payroll_deduction`;
+TRUNCATE TABLE `fruit_payroll_detail`;
+TRUNCATE TABLE `fruit_piecework_price`;
+TRUNCATE TABLE `fruit_print_job`;
+TRUNCATE TABLE `fruit_print_record`;
+TRUNCATE TABLE `fruit_process_type`;
+TRUNCATE TABLE `fruit_product`;
+TRUNCATE TABLE `fruit_product_attribute`;
+TRUNCATE TABLE `fruit_product_attribute_value`;
+TRUNCATE TABLE `fruit_product_inbound`;
+TRUNCATE TABLE `fruit_product_inbound_item`;
+TRUNCATE TABLE `fruit_product_outbound`;
+TRUNCATE TABLE `fruit_product_outbound_item`;
+TRUNCATE TABLE `fruit_production_batch`;
+TRUNCATE TABLE `fruit_production_labor_detail`;
+TRUNCATE TABLE `fruit_production_record`;
+TRUNCATE TABLE `fruit_raw_material_receipt`;
+TRUNCATE TABLE `fruit_raw_material_receipt_item`;
+TRUNCATE TABLE `fruit_receipt_allocation`;
+TRUNCATE TABLE `fruit_sales_cost_detail`;
+TRUNCATE TABLE `fruit_sales_delivery`;
+TRUNCATE TABLE `fruit_sales_delivery_item`;
+TRUNCATE TABLE `fruit_sales_discount`;
+TRUNCATE TABLE `fruit_sales_order`;
+TRUNCATE TABLE `fruit_sales_order_item`;
+TRUNCATE TABLE `fruit_sales_return`;
+TRUNCATE TABLE `fruit_sales_return_item`;
+TRUNCATE TABLE `fruit_settlement_account`;
+TRUNCATE TABLE `fruit_supplier`;
+TRUNCATE TABLE `fruit_type`;
+TRUNCATE TABLE `fruit_warehouse`;
+TRUNCATE TABLE `fruit_warehouse_location`;
+TRUNCATE TABLE `fruit_word_report_record`;
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- 2. 保留编码规则配置，仅重置流水
+UPDATE `fruit_code_rule`
+SET `current_sn` = 0, `last_reset_key` = ''
+WHERE `deleted` = b'0';
+
+-- 3. 清理旧自定义水果加工角色（会计/生产管理员/仓库管理员），改由 4 个新角色承接
+DELETE FROM `system_role_menu` WHERE `role_id` IN (3001, 3002, 3003);
+DELETE FROM `system_role` WHERE `id` IN (3001, 3002, 3003);
+
+-- 4. 创建 4 个业务角色（固定 ID 3101~3104，tenant_id=1）
+INSERT IGNORE INTO `system_role` (`id`, `name`, `code`, `sort`, `data_scope`, `data_scope_dept_ids`, `status`, `type`, `remark`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+VALUES
+(3101, '老板', 'fruit_boss', 10, 1, '', 0, 2, '查看全部经营数据与金额', 1, NOW(), 1, NOW(), b'0', 1),
+(3102, '管理员', 'fruit_admin', 11, 1, '', 0, 2, '全部业务操作与系统配置', 1, NOW(), 1, NOW(), b'0', 1),
+(3103, '仓管', 'fruit_warehouse', 12, 1, '', 0, 2, '验收/出入库/库存/标签打印，不显示金额', 1, NOW(), 1, NOW(), b'0', 1),
+(3104, '生产', 'fruit_production', 13, 1, '', 0, 2, '生产/批次/计件录入，不显示金额', 1, NOW(), 1, NOW(), b'0', 1);
+
+-- 5. 角色授权（先清后插，保证幂等且权限随脚本固定）
+DELETE FROM `system_role_menu` WHERE `role_id` IN (3101, 3102, 3103, 3104);
+
+-- 老板 / 管理员：全部水果加工菜单 + 全部 fruit 权限点（含金额）
+INSERT IGNORE INTO `system_role_menu` (`role_id`, `menu_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+SELECT r.`id`, m.`id`, 1, NOW(), 1, NOW(), b'0', 1
+FROM `system_role` r
+CROSS JOIN `system_menu` m
+WHERE r.`id` IN (3101, 3102)
+  AND m.`deleted` = b'0'
+  AND (m.`id` = 25538 OR m.`parent_id` = 25538 OR m.`parent_id` BETWEEN 25800 AND 25806
+       OR (m.`type` = 3 AND m.`permission` LIKE 'fruit:%'));
+
+-- 仓管：基础资料 / 原料与生产 / 成品与库存 / 打印与单据 + 全部非金额 fruit 权限点
+INSERT IGNORE INTO `system_role_menu` (`role_id`, `menu_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+SELECT r.`id`, m.`id`, 1, NOW(), 1, NOW(), b'0', 1
+FROM `system_role` r
+CROSS JOIN `system_menu` m
+WHERE r.`id` = 3103
+  AND m.`deleted` = b'0'
+  AND (m.`id` = 25538 OR m.`id` BETWEEN 25800 AND 25806 OR m.`parent_id` IN (25800, 25801, 25803, 25806)
+       OR (m.`type` = 3 AND m.`permission` LIKE 'fruit:%' AND m.`permission` NOT LIKE '%query-amount%'));
+
+-- 生产：基础资料 / 原料与生产 / 工资管理 / 成品与库存 / 打印与单据 + 全部非金额 fruit 权限点
+INSERT IGNORE INTO `system_role_menu` (`role_id`, `menu_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+SELECT r.`id`, m.`id`, 1, NOW(), 1, NOW(), b'0', 1
+FROM `system_role` r
+CROSS JOIN `system_menu` m
+WHERE r.`id` = 3104
+  AND m.`deleted` = b'0'
+  AND (m.`id` = 25538 OR m.`id` BETWEEN 25800 AND 25806 OR m.`parent_id` IN (25800, 25801, 25802, 25803, 25806)
+       OR (m.`type` = 3 AND m.`permission` LIKE 'fruit:%' AND m.`permission` NOT LIKE '%query-amount%'));
+
+-- 6. 部门与岗位（水果加工专属，tenant_id=1）
+INSERT IGNORE INTO `system_dept` (`id`, `name`, `parent_id`, `sort`, `status`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+VALUES
+(3101, '水果加工', 0, 1, 0, 1, NOW(), 1, NOW(), b'0', 1),
+(3102, '管理层', 3101, 1, 0, 1, NOW(), 1, NOW(), b'0', 1),
+(3103, '生产部', 3101, 2, 0, 1, NOW(), 1, NOW(), b'0', 1),
+(3104, '仓库部', 3101, 3, 0, 1, NOW(), 1, NOW(), b'0', 1);
+
+INSERT IGNORE INTO `system_post` (`id`, `code`, `name`, `sort`, `status`, `remark`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+VALUES
+(4101, 'fruit_boss', '老板', 1, 0, '水果加工老板', 1, NOW(), 1, NOW(), b'0', 1),
+(4102, 'fruit_admin', '管理员', 2, 0, '水果加工管理员', 1, NOW(), 1, NOW(), b'0', 1),
+(4103, 'fruit_warehouse', '仓管', 3, 0, '仓库管理员', 1, NOW(), 1, NOW(), b'0', 1),
+(4104, 'fruit_production', '生产', 4, 0, '生产管理员', 1, NOW(), 1, NOW(), b'0', 1);
+
+-- 7. 演示账号（4 个角色各 1 个，初始密码 admin123，对应部门与岗位）
+INSERT IGNORE INTO `system_users` (`id`, `username`, `password`, `nickname`, `dept_id`, `post_ids`, `status`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+SELECT 3201, 'fruitboss', `password`, '老板', 3102, '[4101]', 0, 1, NOW(), 1, NOW(), b'0', 1 FROM `system_users` WHERE `id` = 1;
+INSERT IGNORE INTO `system_users` (`id`, `username`, `password`, `nickname`, `dept_id`, `post_ids`, `status`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+SELECT 3202, 'fruitadmin', `password`, '管理员', 3102, '[4102]', 0, 1, NOW(), 1, NOW(), b'0', 1 FROM `system_users` WHERE `id` = 1;
+INSERT IGNORE INTO `system_users` (`id`, `username`, `password`, `nickname`, `dept_id`, `post_ids`, `status`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+SELECT 3203, 'fruitwarehouse', `password`, '仓管', 3104, '[4103]', 0, 1, NOW(), 1, NOW(), b'0', 1 FROM `system_users` WHERE `id` = 1;
+INSERT IGNORE INTO `system_users` (`id`, `username`, `password`, `nickname`, `dept_id`, `post_ids`, `status`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+SELECT 3204, 'fruitproduction', `password`, '生产', 3103, '[4104]', 0, 1, NOW(), 1, NOW(), b'0', 1 FROM `system_users` WHERE `id` = 1;
+
+INSERT IGNORE INTO `system_user_role` (`user_id`, `role_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+VALUES
+(3201, 3101, 1, NOW(), 1, NOW(), b'0', 1),
+(3202, 3102, 1, NOW(), 1, NOW(), b'0', 1),
+(3203, 3103, 1, NOW(), 1, NOW(), b'0', 1),
+(3204, 3104, 1, NOW(), 1, NOW(), b'0', 1);
