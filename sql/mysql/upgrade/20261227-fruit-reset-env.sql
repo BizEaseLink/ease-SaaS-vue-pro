@@ -117,7 +117,7 @@ WHERE r.`id` = 3104
 -- 6. 部门与岗位（水果加工专属，tenant_id=1）
 INSERT IGNORE INTO `system_dept` (`id`, `name`, `parent_id`, `sort`, `status`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
 VALUES
-(3101, '水果加工', 0, 1, 0, 1, NOW(), 1, NOW(), b'0', 1),
+(3101, '湛江都赢', 0, 1, 0, 1, NOW(), 1, NOW(), b'0', 1),
 (3102, '管理层', 3101, 1, 0, 1, NOW(), 1, NOW(), b'0', 1),
 (3103, '生产部', 3101, 2, 0, 1, NOW(), 1, NOW(), b'0', 1),
 (3104, '仓库部', 3101, 3, 0, 1, NOW(), 1, NOW(), b'0', 1);
@@ -149,3 +149,13 @@ VALUES
 -- 8. 演示账号与超管密码（幂等：老板/管理员/超管 Zhj721016，仓管/生产 000000）
 UPDATE `system_users` SET `password` = '$2a$04$TiSMmM6J6jdsJL428o4ERe1O9uaYC3QrswoiKf6ZguiUcihHL8Re6' WHERE `username` IN ('admin', 'fruitboss', 'fruitadmin') AND `deleted` = b'0';
 UPDATE `system_users` SET `password` = '$2a$04$mNSIX7Oy5RnZosN0aDY5DeTeNcKj4khP6PhyuR4CjOR7OgC3IIa1i' WHERE `username` IN ('fruitwarehouse', 'fruitproduction') AND `deleted` = b'0';
+
+-- 9. 清理多余部门/岗位/角色/员工/账号（仅保留超管 admin + 4 个业务角色/账号/岗位 + 湛江都赢部门树）
+UPDATE `system_dept` SET `deleted` = b'1' WHERE `tenant_id` = 1 AND `id` NOT IN (3101, 3102, 3103, 3104);
+UPDATE `system_dept` SET `name` = '湛江都赢', `parent_id` = 0 WHERE `id` = 3101;
+UPDATE `system_post` SET `deleted` = b'1' WHERE `tenant_id` = 1 AND `id` NOT IN (4101, 4102, 4103, 4104);
+UPDATE `system_role` SET `deleted` = b'1' WHERE `tenant_id` = 1 AND `id` NOT IN (1, 3101, 3102, 3103, 3104);
+UPDATE `system_users` SET `deleted` = b'1', `status` = 1 WHERE `tenant_id` = 1 AND `id` NOT IN (1, 3201, 3202, 3203, 3204);
+UPDATE `system_users` SET `nickname` = '超级管理员', `dept_id` = 3102, `post_ids` = '[4102]' WHERE `id` = 1;
+DELETE FROM `system_user_role` WHERE `user_id` NOT IN (1, 3201, 3202, 3203, 3204) OR `role_id` NOT IN (1, 3101, 3102, 3103, 3104);
+DELETE FROM `system_role_menu` WHERE `role_id` NOT IN (1, 3101, 3102, 3103, 3104);
